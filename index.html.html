@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>haneigame v0.0.2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* ドット絵風・レトロゲーム風のフォントファミリーやスクロールバーを調整 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1f2937;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+    .grid-cell {
+      aspect-ratio: 1 / 1;
+    }
+    /* チュートリアル用のふわっとしたアニメーション */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.5; }
+      50% { transform: scale(1.05); opacity: 0.8; }
+      100% { transform: scale(0.95); opacity: 0.5; }
+    }
+    .tutorial-highlight {
+      animation: pulse-ring 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col font-sans">
+
+  <header class="bg-gray-800 border-b border-gray-700 px-6 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-50">
+    <div class="flex items-center space-x-3">
+      <div class="bg-gradient-to-tr from-purple-600 to-indigo-600 p-2 rounded-lg shadow-lg">
+        <i data-lucide="gamepad-2" class="w-8 h-8 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
+          haneigame.com <span class="text-xs bg-purple-950 text-purple-300 px-2 py-0.5 rounded-full font-mono">v0.0.2</span>
+        </h1>
+        <p class="text-xs text-gray-400">自分だけのゲームを創り、投稿し、持ち帰ろう</p>
+      </div>
+    </div>
+    <nav class="flex items-center space-x-2">
+      <button id="nav-gallery" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition flex items-center space-x-2 text-sm font-medium">
+        <i data-lucide="play" class="w-4 h-4"></i>
+        <span>ゲームを遊ぶ / 投稿一覧</span>
+      </button>
+      <button id="nav-creator" class="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition flex items-center space-x-2 text-sm font-medium">
+        <i data-lucide="wrench" class="w-4 h-4"></i>
+        <span>ゲームを作る</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full">
+
+    <section id="section-gallery" class="space-y-8">
+      <div class="bg-gradient-to-r from-gray-800 to-gray-850 p-6 rounded-2xl border border-gray-700 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-2 max-w-xl">
+          <span class="bg-purple-900/50 text-purple-300 border border-purple-700 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider">No Code Game Builder - v0.0.2</span>
+          <h2 class="text-3xl font-extrabold text-white">レベルアップ機能を搭載したゲームを作ろう！</h2>
+          <p class="text-gray-400 text-sm leading-relaxed">
+            ブロックを配置してアクションゲームを作るだけでなく、ゲーム内に**「レベルアップスター (⭐)」**を配置できるようになりました！スターを集めてレベルアップすると、プレイヤーの移動速度とジャンプ力が強化され、よりエキサイティングなステージ攻略が可能になります。
+          </p>
+        </div>
+        <button id="btn-hero-create" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-xl shadow-lg shadow-purple-500/20 font-bold transition transform hover:scale-105 flex items-center space-x-2">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          <span>今すぐゲームを作る</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-xl font-bold flex items-center space-x-2 text-gray-100">
+            <i data-lucide="grid" class="text-purple-400"></i>
+            <span>投稿されたゲーム一覧</span>
+          </h3>
+          <span id="game-count" class="text-xs bg-gray-800 border border-gray-700 px-3 py-1 rounded-full text-gray-400">
+            全 0 作品
+          </span>
+        </div>
+
+        <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          </div>
+      </div>
+    </section>
+
+    <section id="section-creator" class="hidden space-y-6">
+      <div class="flex flex-col lg:flex-row gap-6">
+        
+        <div class="flex-grow lg:w-3/4 space-y-4">
+          <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+              <i data-lucide="edit" class="w-6 h-6 text-purple-400"></i>
+              <div>
+                <h3 class="font-bold text-lg text-white">マップエディター</h3>
+                <p class="text-xs text-gray-400">パレットからパーツを選択し、グリッド上をクリックまたはドラッグして配置します</p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button id="btn-show-tutorial" class="px-3 py-1.5 bg-indigo-900/50 hover:bg-indigo-800 text-indigo-200 border border-indigo-700 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                <span>作り方(チュートリアル)</span>
+              </button>
+              <button id="btn-clear-map" class="px-3 py-1.5 bg-red-900/50 hover:bg-red-800 text-red-200 border border-red-700 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>全クリア</span>
+              </button>
+              <button id="btn-fill-floor" class="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                <span>床を一括配置</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-gray-800 border border-gray-700 rounded-xl p-4">
+            <p class="text-xs text-gray-400 mb-3 font-semibold uppercase tracking-wider">配置するパーツを選択：</p>
+            <div class="flex flex-wrap gap-3" id="editor-palette">
+              <button class="palette-btn active flex items-center space-x-2 px-3 py-2 rounded-lg border-2 border-purple-500 bg-gray-900 transition" data-tile="1">
+                <span class="w-5 h-5 bg-blue-500 rounded border border-blue-400 block"></span>
+                <span class="text-xs font-medium">壁・地面</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="2">
+                <span class="w-5 h-5 bg-amber-400 rounded-full border border-amber-300 block flex items-center justify-center text-[10px]">🪙</span>
+                <span class="text-xs font-medium">コイン</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="L">
+                <span class="w-5 h-5 bg-yellow-400 rounded border border-yellow-300 block flex items-center justify-center text-[10px] shadow">⭐</span>
+                <span class="text-xs font-medium text-yellow-300 font-bold">レベルUPスター (NEW)</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="3">
+                <span class="w-5 h-5 bg-red-500 rounded-t-full border border-red-400 block flex items-center justify-center text-[10px]">⚠️</span>
+                <span class="text-xs font-medium">トゲ (障害物)</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="4">
+                <span class="w-5 h-5 bg-green-500 rounded block flex items-center justify-center text-[10px]">🏁</span>
+                <span class="text-xs font-medium">ゴール旗</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="5">
+                <span class="w-5 h-5 bg-purple-500 rounded-full border border-purple-400 block flex items-center justify-center text-[10px]">👾</span>
+                <span class="text-xs font-medium">敵キャラクター</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="P">
+                <span class="w-5 h-5 bg-indigo-500 rounded-sm border border-indigo-400 block flex items-center justify-center text-[10px]">🏃</span>
+                <span class="text-xs font-medium">スタート (プレイヤー)</span>
+              </button>
+              <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="0">
+                <span class="w-5 h-5 border border-dashed border-gray-500 rounded block"></span>
+                <span class="text-xs font-medium">消しゴム</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4 overflow-x-auto shadow-inner">
+            <p class="text-center text-xs text-gray-500 mb-2">← スクロールして全域を編集できます (24×12グリッド) →</p>
+            <div id="editor-grid" class="grid grid-cols-[repeat(24,minmax(40px,1fr))] gap-[2px] min-w-[960px] max-w-full bg-gray-800 p-2 rounded-lg">
+              </div>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-1/4 space-y-6">
+          <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 space-y-4" id="editor-settings">
+            <h4 class="font-bold text-white border-b border-gray-700 pb-2 flex items-center space-x-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-purple-400"></i>
+              <span>ゲームの基本設定</span>
+            </h4>
+            
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">タイトル</label>
+                <input id="config-title" type="text" value="マイ・アドベンチャー" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">作者名</label>
+                <input id="config-creator" type="text" value="名無しのクリエイター" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">説明文・ルール</label>
+                <textarea id="config-desc" rows="2" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 resize-none">ゴール旗にたどり着けばクリア！星(⭐)を集めるとレベルアップしてジャンプ力とスピードが上がるぞ！</textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1 flex justify-between">
+                  <span>プレイヤー初期移動速度</span>
+                  <span id="val-speed" class="text-purple-400 font-mono">5</span>
+                </label>
+                <input id="config-speed" type="range" min="3" max="8" step="0.5" value="5" class="w-full accent-purple-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1 flex justify-between">
+                  <span>初期ジャンプ力</span>
+                  <span id="val-jump" class="text-purple-400 font-mono">11</span>
+                </label>
+                <input id="config-jump" type="range" min="8" max="15" step="0.5" value="11" class="w-full accent-purple-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1 flex justify-between">
+                  <span>重力の強さ</span>
+                  <span id="val-gravity" class="text-purple-400 font-mono">0.6</span>
+                </label>
+                <input id="config-gravity" type="range" min="0.3" max="1.2" step="0.05" value="0.6" class="w-full accent-purple-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">背景のテーマ</label>
+                <select id="config-theme" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
+                  <option value="midnight">ミッドナイト (暗い青)</option>
+                  <option value="sunset">サンセット (夕暮れ)</option>
+                  <option value="emerald">エメラルドフォレスト (緑)</option>
+                  <option value="cyberpunk">サイバーパンク (紫)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 space-y-3" id="editor-actions">
+            <h4 class="font-bold text-white border-b border-gray-700 pb-2 flex items-center space-x-2">
+              <i data-lucide="play-circle" class="w-4 h-4 text-purple-400"></i>
+              <span>操作・書き出し</span>
+            </h4>
+
+            <button id="btn-test-play" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold rounded-lg transition flex items-center justify-center space-x-2">
+              <i data-lucide="play" class="w-5 h-5"></i>
+              <span>テストプレイする</span>
+            </button>
+
+            <button id="btn-publish" class="w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-lg transition flex items-center justify-center space-x-2">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              <span>haneigame.comに投稿</span>
+            </button>
+
+            <div class="border-t border-gray-700 my-4 pt-4">
+              <p class="text-xs text-gray-400 mb-2 leading-relaxed">
+                ※「単体HTMLをダウンロード」すると、この設定とマップを含んだ高機能なオフライン互換HTMLファイルがダウンロードされます。
+              </p>
+              <button id="btn-download-html" class="w-full py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-lg transition flex items-center justify-center space-x-2">
+                <i data-lucide="download" class="w-5 h-5"></i>
+                <span>単体HTMLをダウンロード</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <div id="modal-play" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[100] hidden p-4">
+    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 bg-gray-850 border-b border-gray-700 flex justify-between items-center">
+        <div>
+          <h3 id="modal-game-title" class="text-xl font-bold text-white">ゲームプレイ</h3>
+          <p id="modal-game-creator" class="text-xs text-purple-400">by クリエイター</p>
+        </div>
+        <button id="btn-close-modal" class="text-gray-400 hover:text-white transition p-1 bg-gray-700 hover:bg-gray-600 rounded">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="relative bg-black flex-grow flex items-center justify-center p-4 overflow-hidden min-h-[300px] md:min-h-[450px]">
+        <canvas id="game-canvas" width="800" height="400" class="max-w-full max-h-full aspect-[2/1] rounded shadow-lg bg-gray-900 border border-gray-700"></canvas>
+        
+        <div id="game-overlay" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center space-y-4 hidden text-center p-6">
+          <h2 id="overlay-title" class="text-4xl font-extrabold tracking-wider">GAME OVER</h2>
+          <p id="overlay-msg" class="text-gray-300 max-w-md">再挑戦してください！</p>
+          <div class="flex items-center space-x-4">
+            <button id="btn-game-restart" class="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 rounded-lg text-white font-bold transition flex items-center space-x-2">
+              <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+              <span>リトライ (Rキー)</span>
+            </button>
+            <button id="btn-game-exit" class="px-6 py-2.5 bg-gray-700 hover:bg-gray-600 rounded-lg text-white font-bold transition">
+              <span>閉じる</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-gray-850 border-t border-gray-700 flex flex-wrap justify-between items-center gap-4 text-sm">
+        <div class="flex items-center space-x-6 text-gray-400">
+          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">← / →</span> 移動</span>
+          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">Space / ↑</span> ジャンプ</span>
+          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">R</span> リセット</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="btn-modal-download" class="px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-lg text-xs font-bold transition flex items-center space-x-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>このゲームをDLする</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-tutorial" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[150] hidden p-4">
+    <div class="bg-gray-850 border border-purple-500/30 rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl flex flex-col">
+      <div class="px-6 py-4 bg-purple-900/40 border-b border-purple-950 flex justify-between items-center">
+        <h3 class="text-xl font-bold text-yellow-300 flex items-center space-x-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-yellow-400"></i>
+          <span>haneigameの作り方 (v0.0.2)</span>
+        </h3>
+        <button id="btn-close-tutorial" class="text-gray-400 hover:text-white transition p-1 bg-gray-800 hover:bg-gray-700 rounded">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div class="space-y-3">
+          <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">1</span> パレットから選んで描く</h4>
+          <p class="text-xs text-gray-300 leading-relaxed pl-7">
+            「壁」「コイン」「トゲ」「敵」などのアイコンを選択してから、中央のマップ（グリッド）上を**クリックまたはドラッグ**すると自由に配置できます。「消しゴム」で消去も可能です。
+          </p>
+        </div>
+        <div class="space-y-3">
+          <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">2</span> 必須パーツを置こう</h4>
+          <p class="text-xs text-gray-300 leading-relaxed pl-7 text-yellow-200">
+            ゲームが正常に動作するために、**スタート位置（🏃）**と、**ゴール旗（🏁）**を最低1つずつ必ず配置してください。
+          </p>
+        </div>
+        <div class="space-y-3">
+          <h4 class="font-bold text-yellow-300 text-md flex items-center"><span class="bg-yellow-500 text-gray-900 rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2 font-bold">3</span> NEW: レベルアップスター(⭐)を置こう</h4>
+          <p class="text-xs text-gray-300 leading-relaxed pl-7">
+            新要素として、マップに**「レベルUPスター (⭐)」**を置けるようになりました！プレイヤーがステージ内でこれを獲得するとレベルが上がり、スピード・ジャンプ力が一時的に劇的に向上します。難所の飛び越えなどに組み込んでみましょう！
+          </p>
+        </div>
+        <div class="space-y-3">
+          <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">4</span> テストと書き出し</h4>
+          <p class="text-xs text-gray-300 leading-relaxed pl-7">
+            右側のパネルから設定値（スピード、ジャンプ、重力、背景色）をいつでも調節し、その場でテストプレイできます。完成したら、サイト内に投稿するか、**「単体HTMLをダウンロード」**から永久に遊べるゲームファイルを持ち帰れます。
+          </p>
+        </div>
+      </div>
+      <div class="px-6 py-4 bg-gray-900 border-t border-gray-800 flex justify-end">
+        <button id="btn-tutorial-ok" class="px-6 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-lg text-sm font-bold transition">
+          さっそく作る！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-6 right-6 bg-gray-800 border border-purple-500 text-purple-200 px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transform translate-y-20 opacity-0 transition-all duration-300 z-[110]">
+    <i data-lucide="info" class="w-5 h-5 text-purple-400"></i>
+    <span id="toast-text" class="text-sm font-semibold">通知メッセージ</span>
+  </div>
+
+  <footer class="bg-gray-950 border-t border-gray-800 text-gray-500 text-center py-6 text-xs mt-12 space-y-2">
+    <p>© 2026 haneigame.com. All rights reserved.</p>
+    <p>完全ノーコード・どこでも遊べるインディーゲーム作成プラットフォーム</p>
+  </footer>
+
+  <script>
+    // アイコン初期化
+    lucide.createIcons();
+
+    // グローバル状態
+    let currentSection = 'gallery'; // 'gallery' | 'creator'
+    const COLS = 24;
+    const ROWS = 12;
+    
+    // エディタ用マップデータ (0:空, 1:壁, 2:コイン, 3:トゲ, 4:ゴール, 5:敵, L:レベルアップスター, P:プレイヤー)
+    let mapData = Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+    let selectedTileType = '1'; // デフォルトは壁/地面
+
+    // 作成済みゲームリスト (ローカルストレージとデモデータを統合)
+    let publishedGames = [];
+
+    // デモ初期データ
+    const DEMO_GAMES = [
+      {
+        id: "demo-1",
+        title: "はじめてのアスレチック",
+        creator: "ハネイ公式",
+        desc: "基本操作を覚えるためのステージ。トゲに気をつけてジャンプしよう！",
+        config: {
+          speed: 5,
+          jump: 11,
+          gravity: 0.6,
+          theme: "midnight"
+        },
+        map: [
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,'L',0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],
+          [0,0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,1,1,1,1,1,1],
+          [0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1,1],
+          [0,0,2,2,0,0,0,1,1,1,1,1,3,3,1,1,1,1,1,1,1,1,1,1],
+          [0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,'P',0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ]
+      },
+      {
+        id: "demo-2",
+        title: "スター・ブースター",
+        creator: "サイバーくん",
+        desc: "スタート直後のスター(⭐)をとってレベルアップしよう！体が光りジャンプ力が激増します！",
+        config: {
+          speed: 4.5,
+          jump: 10.5,
+          gravity: 0.6,
+          theme: "cyberpunk"
+        },
+        map: [
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],
+          [0,0,0,0,0,0,0,0,0,2,2,2,0,0,0,0,0,0,0,0,1,1,1,1],
+          [0,0,0,'L',0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1],
+          [0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,1,1,1,1,1,1,1],
+          [0,0,0,0,0,0,0,1,1,1,3,1,1,1,0,1,1,1,1,1,1,1,1,1],
+          [0,0,2,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [0,0,0,0,5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,'P',0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ]
+      }
+    ];
+
+    // ローカルから読み込み or 初期化
+    function loadGames() {
+      const stored = localStorage.getItem('haneigame_user_games');
+      if (stored) {
+        try {
+          publishedGames = [...DEMO_GAMES, ...JSON.parse(stored)];
+        } catch (e) {
+          publishedGames = [...DEMO_GAMES];
+        }
+      } else {
+        publishedGames = [...DEMO_GAMES];
+      }
+      renderGallery();
+    }
+
+    function saveUserGames(userGamesOnly) {
+      localStorage.setItem('haneigame_user_games', JSON.stringify(userGamesOnly));
+    }
+
+    // ================= UTILITIES: トースト通知 =================
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      toastText.innerText = text;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    // ================= SPA TAB NAVIGATION =================
+    const secGallery = document.getElementById('section-gallery');
+    const secCreator = document.getElementById('section-creator');
+    const navGallery = document.getElementById('nav-gallery');
+    const navCreator = document.getElementById('nav-creator');
+
+    function switchSection(section) {
+      currentSection = section;
+      if (section === 'gallery') {
+        secGallery.classList.remove('hidden');
+        secCreator.classList.add('hidden');
+        navGallery.classList.add('bg-purple-600');
+        navGallery.classList.remove('bg-gray-700', 'hover:bg-gray-600');
+        navCreator.classList.add('bg-gray-700', 'hover:bg-gray-600');
+        navCreator.classList.remove('bg-purple-600');
+      } else {
+        secGallery.classList.add('hidden');
+        secCreator.classList.remove('hidden');
+        navCreator.classList.add('bg-purple-600');
+        navCreator.classList.remove('bg-gray-700', 'hover:bg-gray-600');
+        navGallery.classList.add('bg-gray-700', 'hover:bg-gray-600');
+        navGallery.classList.remove('bg-purple-600');
+        // エディタキャンバスのリフレッシュ
+        renderEditorGrid();
+        // チュートリアルの表示判定 (初回アクセス時のみ)
+        checkFirstTimeTutorial();
+      }
+    }
+
+    navGallery.addEventListener('click', () => switchSection('gallery'));
+    navCreator.addEventListener('click', () => switchSection('creator'));
+    document.getElementById('btn-hero-create').addEventListener('click', () => switchSection('creator'));
+
+    // ================= TUTORIAL DIALOG CONTROL =================
+    const modalTutorial = document.getElementById('modal-tutorial');
+    
+    function checkFirstTimeTutorial() {
+      const shown = localStorage.getItem('haneigame_tutorial_shown');
+      if (!shown) {
+        showTutorial();
+      }
+    }
+
+    function showTutorial() {
+      modalTutorial.classList.remove('hidden');
+    }
+
+    function hideTutorial() {
+      modalTutorial.classList.add('hidden');
+      localStorage.setItem('haneigame_tutorial_shown', 'true');
+    }
+
+    document.getElementById('btn-show-tutorial').addEventListener('click', showTutorial);
+    document.getElementById('btn-close-tutorial').addEventListener('click', hideTutorial);
+    document.getElementById('btn-tutorial-ok').addEventListener('click', hideTutorial);
+
+    // ================= MAP EDITOR LOGIC =================
+    const editorGrid = document.getElementById('editor-grid');
+    const paletteButtons = document.querySelectorAll('.palette-btn');
+
+    // パレット切り替え
+    paletteButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        paletteButtons.forEach(b => b.classList.remove('active', 'border-purple-500'));
+        paletteButtons.forEach(b => b.classList.add('border-gray-700'));
+        btn.classList.add('active', 'border-purple-500');
+        btn.classList.remove('border-gray-700');
+        selectedTileType = btn.getAttribute('data-tile');
+      });
+    });
+
+    // 12x24のマップグリッドの生成
+    function renderEditorGrid() {
+      editorGrid.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'grid-cell border border-gray-800 flex items-center justify-center cursor-pointer transition select-none';
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+          
+          updateCellDisplay(cell, mapData[r][c]);
+
+          // ドラッグ・クリックで描画できるようにイベント登録
+          cell.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            paintCell(cell, r, c);
+            window.isDrawing = true;
+          });
+          cell.addEventListener('mouseenter', () => {
+            if (window.isDrawing) {
+              paintCell(cell, r, c);
+            }
+          });
+
+          editorGrid.appendChild(cell);
+        }
+      }
+    }
+
+    window.addEventListener('mouseup', () => {
+      window.isDrawing = false;
+    });
+
+    function paintCell(cell, r, c) {
+      let value = selectedTileType;
+      // PやL以外の数値変換可能なものは数値にする
+      if (value !== 'P' && value !== 'L') {
+        value = parseInt(value);
+      }
+
+      // プレイヤーはマップ上に1つだけ存在するように制限
+      if (value === 'P') {
+        for (let row = 0; row < ROWS; row++) {
+          for (let col = 0; col < COLS; col++) {
+            if (mapData[row][col] === 'P') {
+              mapData[row][col] = 0;
+              const otherCell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+              if (otherCell) updateCellDisplay(otherCell, 0);
+            }
+          }
+        }
+      }
+
+      mapData[r][c] = value;
+      updateCellDisplay(cell, value);
+    }
+
+    function updateCellDisplay(cell, value) {
+      // 一旦クラスと内容をリセット
+      cell.className = 'grid-cell border border-gray-700 flex items-center justify-center cursor-pointer transition select-none hover:brightness-125';
+      cell.innerHTML = '';
+
+      switch(value) {
+        case 1: // 壁
+          cell.classList.add('bg-blue-600');
+          break;
+        case 2: // コイン
+          cell.classList.add('bg-gray-900');
+          cell.innerHTML = '<span class="text-sm">🪙</span>';
+          break;
+        case 'L': // レベルアップスター
+          cell.classList.add('bg-gray-900');
+          cell.innerHTML = '<span class="text-sm animate-pulse">⭐</span>';
+          break;
+        case 3: // トゲ
+          cell.classList.add('bg-gray-900');
+          cell.innerHTML = '<span class="text-sm">⚠️</span>';
+          break;
+        case 4: // ゴール
+          cell.classList.add('bg-gray-900');
+          cell.innerHTML = '<span class="text-sm">🏁</span>';
+          break;
+        case 5: // 敵
+          cell.classList.add('bg-gray-900');
+          cell.innerHTML = '<span class="text-sm">👾</span>';
+          break;
+        case 'P': // プレイヤー
+          cell.classList.add('bg-indigo-600');
+          cell.innerHTML = '<span class="text-sm">🏃</span>';
+          break;
+        default: // 空白
+          cell.classList.add('bg-gray-900');
+          break;
+      }
+    }
+
+    // クリエイター：全クリア
+    document.getElementById('btn-clear-map').addEventListener('click', () => {
+      if (confirm('マップを完全にクリアしますか？')) {
+        mapData = Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+        renderEditorGrid();
+        showToast('マップをクリアしました');
+      }
+    });
+
+    // クリエイター：床一括配置
+    document.getElementById('btn-fill-floor').addEventListener('click', () => {
+      for (let c = 0; c < COLS; c++) {
+        mapData[ROWS - 1][c] = 1;
+      }
+      renderEditorGrid();
+      showToast('最下段に床を配置しました');
+    });
+
+    // 動的な設定値のインプット同期
+    const sSpeed = document.getElementById('config-speed');
+    const sJump = document.getElementById('config-jump');
+    const sGrav = document.getElementById('config-gravity');
+
+    sSpeed.addEventListener('input', (e) => document.getElementById('val-speed').innerText = e.target.value);
+    sJump.addEventListener('input', (e) => document.getElementById('val-jump').innerText = e.target.value);
+    sGrav.addEventListener('input', (e) => document.getElementById('val-gravity').innerText = e.target.value);
+
+
+    // ================= CORE GAME ENGINE (CANVAS) =================
+    let gameLoopId = null;
+    let gameInstance = null;
+
+    class PhysicsGame {
+      constructor(canvas, map, config, onFinish) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.map = JSON.parse(JSON.stringify(map)); // ディープコピー
+        this.config = config;
+        this.onFinish = onFinish; // クリア(true)または死亡(false)時にコール
+
+        this.tileSize = 40; // 24 * 40 = 960, 12 * 40 = 480 (アスペクト比 2:1に合わせて描画時にリサイズ)
+        this.worldWidth = COLS * this.tileSize;
+        this.worldHeight = ROWS * this.tileSize;
+
+        // キー入力状態
+        this.keys = { left: false, right: false, up: false };
+
+        // 状態
+        this.score = 0;
+        this.totalCoins = 0;
+        this.gameOver = false;
+        this.gameClear = false;
+
+        // レベルアップ関連ステータス
+        this.playerLevel = 1;
+        this.levelUpTimer = 0; // レベルアップ演出用エフェクトタイマー
+
+        this.initEntities();
+        this.bindEvents();
+      }
+
+      initEntities() {
+        // マップ解析して配置
+        this.walls = [];
+        this.coins = [];
+        this.levelStars = []; // レベルアップ用のスター
+        this.hazards = [];
+        this.goals = [];
+        this.enemies = [];
+        this.player = null;
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const val = this.map[r][c];
+            const x = c * this.tileSize;
+            const y = r * this.tileSize;
+
+            if (val === 1) {
+              this.walls.push({ x, y, w: this.tileSize, h: this.tileSize });
+            } else if (val === 2) {
+              this.coins.push({ x: x + 10, y: y + 10, w: 20, h: 20, collected: false });
+              this.totalCoins++;
+            } else if (val === 'L') {
+              this.levelStars.push({ x: x + 10, y: y + 10, w: 20, h: 20, collected: false });
+            } else if (val === 3) {
+              this.hazards.push({ x: x + 4, y: y + 20, w: 32, h: 20 });
+            } else if (val === 4) {
+              this.goals.push({ x: x + 5, y: y + 5, w: 30, h: 35 });
+            } else if (val === 5) {
+              this.enemies.push({
+                x: x + 5,
+                y: y + 5,
+                w: 30,
+                h: 35,
+                vx: 1.5, // 敵の移動速度
+                startX: x,
+                range: 80 // 往復範囲
+              });
+            } else if (val === 'P') {
+              this.player = {
+                x: x + 8,
+                y: y + 8,
+                w: 24,
+                h: 32,
+                vx: 0,
+                vy: 0,
+                baseSpeed: parseFloat(this.config.speed),
+                baseJumpForce: parseFloat(this.config.jump),
+                gravity: parseFloat(this.config.gravity),
+                grounded: false
+              };
+            }
+          }
+        }
+
+        // スタート位置のフォールバック
+        if (!this.player) {
+          this.player = {
+            x: 50,
+            y: 50,
+            w: 24,
+            h: 32,
+            vx: 0,
+            vy: 0,
+            baseSpeed: parseFloat(this.config.speed),
+            baseJumpForce: parseFloat(this.config.jump),
+            gravity: parseFloat(this.config.gravity),
+            grounded: false
+          };
+        }
+      }
+
+      bindEvents() {
+        this.keydownRef = (e) => {
+          if (['ArrowLeft', 'KeyA'].includes(e.code)) this.keys.left = true;
+          if (['ArrowRight', 'KeyD'].includes(e.code)) this.keys.right = true;
+          if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+            this.keys.up = true;
+            e.preventDefault();
+          }
+          if (e.code === 'KeyR') {
+            this.restart();
+          }
+        };
+        this.keyupRef = (e) => {
+          if (['ArrowLeft', 'KeyA'].includes(e.code)) this.keys.left = false;
+          if (['ArrowRight', 'KeyD'].includes(e.code)) this.keys.right = false;
+          if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) this.keys.up = false;
+        };
+        window.addEventListener('keydown', this.keydownRef);
+        window.addEventListener('keyup', this.keyupRef);
+      }
+
+      unbind() {
+        window.removeEventListener('keydown', this.keydownRef);
+        window.removeEventListener('keyup', this.keyupRef);
+      }
+
+      restart() {
+        this.score = 0;
+        this.gameOver = false;
+        this.gameClear = false;
+        this.playerLevel = 1;
+        this.levelUpTimer = 0;
+        this.initEntities();
+        if (overlay) overlay.classList.add('hidden');
+      }
+
+      // レベルに応じた現在スピード
+      get currentSpeed() {
+        return this.player.baseSpeed + (this.playerLevel - 1) * 1.5;
+      }
+
+      // レベルに応じた現在ジャンプ力
+      get currentJumpForce() {
+        return this.player.baseJumpForce + (this.playerLevel - 1) * 1.2;
+      }
+
+      update() {
+        if (this.gameOver || this.gameClear) return;
+
+        const p = this.player;
+
+        // 移動減速
+        if (this.keys.left) {
+          p.vx = -this.currentSpeed;
+        } else if (this.keys.right) {
+          p.vx = this.currentSpeed;
+        } else {
+          p.vx *= 0.8;
+          if (Math.abs(p.vx) < 0.1) p.vx = 0;
+        }
+
+        // 重力適用
+        p.vy += p.gravity;
+        if (p.vy > 12) p.vy = 12;
+
+        // ジャンプ
+        if (this.keys.up && p.grounded) {
+          p.vy = -this.currentJumpForce;
+          p.grounded = false;
+        }
+
+        // X軸移動と衝突
+        p.x += p.vx;
+        this.checkCollisionX(p);
+
+        // Y軸移動と衝突
+        p.y += p.vy;
+        p.grounded = false;
+        this.checkCollisionY(p);
+
+        // 画面外落下判定
+        if (p.y > this.worldHeight + 100) {
+          this.triggerGameOver('穴に落ちてしまった！');
+        }
+
+        // 1. コインとの衝突判定
+        this.coins.forEach(c => {
+          if (!c.collected && this.rectOverlap(p, c)) {
+            c.collected = true;
+            this.score += 100;
+          }
+        });
+
+        // 2. レベルアップスター(⭐)との衝突判定
+        this.levelStars.forEach(s => {
+          if (!s.collected && this.rectOverlap(p, s)) {
+            s.collected = true;
+            this.playerLevel++;
+            this.score += 500;
+            this.levelUpTimer = 40; // 演出用フレーム数
+          }
+        });
+
+        // 3. 敵との衝突判定
+        this.enemies.forEach(enemy => {
+          // 敵の移動処理
+          enemy.x += enemy.vx;
+          if (Math.abs(enemy.x - enemy.startX) > enemy.range) {
+            enemy.vx *= -1;
+          }
+
+          if (this.rectOverlap(p, enemy)) {
+            // 上から踏みつけたか判定
+            if (p.vy > 0 && p.y + p.h - p.vy <= enemy.y + 10) {
+              // 敵を撃破
+              this.enemies = this.enemies.filter(e => e !== enemy);
+              p.vy = -this.currentJumpForce * 0.7; // 跳ね返り
+              this.score += 200;
+            } else {
+              this.triggerGameOver('エネミーに触れてしまった！');
+            }
+          }
+        });
+
+        // 4. 障害物 (トゲ) 衝突判定
+        this.hazards.forEach(hazard => {
+          if (this.rectOverlap(p, hazard)) {
+            this.triggerGameOver('トゲに刺さってしまった！');
+          }
+        });
+
+        // 5. ゴール判定
+        this.goals.forEach(goal => {
+          if (this.rectOverlap(p, goal)) {
+            this.triggerGameClear();
+          }
+        });
+
+        // レベルアップエフェクトの進行
+        if (this.levelUpTimer > 0) {
+          this.levelUpTimer--;
+        }
+      }
+
+      checkCollisionX(p) {
+        this.walls.forEach(w => {
+          if (this.rectOverlap(p, w)) {
+            if (p.vx > 0) {
+              p.x = w.x - p.w;
+              p.vx = 0;
+            } else if (p.vx < 0) {
+              p.x = w.x + w.w;
+              p.vx = 0;
+            }
+          }
+        });
+      }
+
+      checkCollisionY(p) {
+        this.walls.forEach(w => {
+          if (this.rectOverlap(p, w)) {
+            if (p.vy > 0) {
+              p.y = w.y - p.h;
+              p.vy = 0;
+              p.grounded = true;
+            } else if (p.vy < 0) {
+              p.y = w.y + w.h;
+              p.vy = 0;
+            }
+          }
+        });
+      }
+
+      rectOverlap(r1, r2) {
+        return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+      }
+
+      triggerGameOver(msg) {
+        this.gameOver = true;
+        this.onFinish('over', msg);
+      }
+
+      triggerGameClear() {
+        this.gameClear = true;
+        this.onFinish('clear');
+      }
+
+      draw() {
+        // キャンバス初期化
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        // 描画倍率の計算
+        const scaleX = this.canvas.width / this.worldWidth;
+        const scaleY = this.canvas.height / this.worldHeight;
+        this.ctx.save();
+        this.ctx.scale(scaleX, scaleY);
+
+        // 背景塗り
+        this.drawBackground();
+
+        // 壁の描画
+        this.ctx.fillStyle = '#1e3a8a';
+        this.walls.forEach(w => {
+          this.ctx.fillRect(w.x, w.y, w.w, w.h);
+          this.ctx.strokeStyle = '#3b82f6';
+          this.ctx.strokeRect(w.x, w.y, w.w, w.h);
+        });
+
+        // コインの描画
+        this.ctx.fillStyle = '#fbbf24';
+        this.coins.forEach(c => {
+          if (!c.collected) {
+            this.ctx.beginPath();
+            this.ctx.arc(c.x + c.w/2, c.y + c.h/2, c.w/2, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.strokeStyle = '#f59e0b';
+            this.ctx.stroke();
+          }
+        });
+
+        // レベルアップスター(⭐)の描画
+        this.levelStars.forEach(s => {
+          if (!s.collected) {
+            this.ctx.fillStyle = '#facc15';
+            this.drawStar(s.x + s.w/2, s.y + s.h/2, 5, s.w/2, s.w/4);
+          }
+        });
+
+        // 障害物 (トゲ) の描画
+        this.ctx.fillStyle = '#ef4444';
+        this.hazards.forEach(h => {
+          this.ctx.beginPath();
+          this.ctx.moveTo(h.x, h.y + h.h);
+          this.ctx.lineTo(h.x + h.w/2, h.y);
+          this.ctx.lineTo(h.x + h.w, h.y + h.h);
+          this.ctx.closePath();
+          this.ctx.fill();
+        });
+
+        // ゴール旗の描画
+        this.goals.forEach(g => {
+          this.ctx.fillStyle = '#10b981';
+          this.ctx.fillRect(g.x + 2, g.y, 4, g.h); // 棒
+          this.ctx.beginPath();
+          this.ctx.moveTo(g.x + 6, g.y);
+          this.ctx.lineTo(g.x + 28, g.y + 10);
+          this.ctx.lineTo(g.x + 6, g.y + 20);
+          this.ctx.closePath();
+          this.ctx.fill();
+        });
+
+        // 敵キャラクターの描画
+        this.enemies.forEach(e => {
+          this.ctx.fillStyle = '#a855f7';
+          this.ctx.fillRect(e.x, e.y, e.w, e.h);
+          // 目
+          this.ctx.fillStyle = '#fff';
+          this.ctx.fillRect(e.x + 4, e.y + 8, 6, 6);
+          this.ctx.fillRect(e.x + e.w - 10, e.y + 8, 6, 6);
+          this.ctx.fillStyle = '#000';
+          this.ctx.fillRect(e.x + 6, e.y + 10, 3, 3);
+          this.ctx.fillRect(e.x + e.w - 8, e.y + 10, 3, 3);
+        });
+
+        // プレイヤーの描画
+        const p = this.player;
+        
+        // レベルアップオーラ演出
+        if (this.playerLevel > 1) {
+          this.ctx.save();
+          this.ctx.shadowBlur = 15;
+          this.ctx.shadowColor = this.playerLevel === 2 ? '#eab308' : '#ec4899';
+          this.ctx.strokeStyle = this.playerLevel === 2 ? '#facc15' : '#f472b6';
+          this.ctx.lineWidth = 3;
+          this.ctx.strokeRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4);
+          this.ctx.restore();
+        }
+
+        // プレイヤー本体
+        this.ctx.fillStyle = this.playerLevel === 1 ? '#6366f1' : (this.playerLevel === 2 ? '#eab308' : '#ec4899');
+        this.ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // バイザー/顔
+        this.ctx.fillStyle = '#38bdf8';
+        if (p.vx >= 0) {
+          this.ctx.fillRect(p.x + 12, p.y + 6, 10, 8);
+        } else {
+          this.ctx.fillRect(p.x + 2, p.y + 6, 10, 8);
+        }
+
+        // レベルアップ演出テキスト
+        if (this.levelUpTimer > 0) {
+          this.ctx.fillStyle = '#fbbf24';
+          this.ctx.font = 'bold 24px sans-serif';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText("LEVEL UP!! ⭐", p.x + p.w/2, p.y - 15 - (40 - this.levelUpTimer) * 0.5);
+        }
+
+        this.ctx.restore();
+        this.drawScoreUI();
+      }
+
+      drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+        let rot = Math.PI / 2 * 3;
+        let x = cx;
+        let y = cy;
+        let step = Math.PI / spikes;
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, cy - outerRadius)
+        for (let i = 0; i < spikes; i++) {
+          x = cx + Math.cos(rot) * outerRadius;
+          y = cy + Math.sin(rot) * outerRadius;
+          this.ctx.lineTo(x, y);
+          rot += step;
+
+          x = cx + Math.cos(rot) * innerRadius;
+          y = cy + Math.sin(rot) * innerRadius;
+          this.ctx.lineTo(x, y);
+          rot += step;
+        }
+        this.ctx.lineTo(cx, cy - outerRadius);
+        this.ctx.closePath();
+        this.ctx.fill();
+      }
+
+      drawBackground() {
+        let gradient = this.ctx.createLinearGradient(0, 0, 0, this.worldHeight);
+        switch(this.config.theme) {
+          case 'sunset':
+            gradient.addColorStop(0, '#f97316');
+            gradient.addColorStop(1, '#7c2d12');
+            break;
+          case 'emerald':
+            gradient.addColorStop(0, '#064e3b');
+            gradient.addColorStop(1, '#022c22');
+            break;
+          case 'cyberpunk':
+            gradient.addColorStop(0, '#581c87');
+            gradient.addColorStop(1, '#1e1b4b');
+            break;
+          case 'midnight':
+          default:
+            gradient.addColorStop(0, '#0f172a');
+            gradient.addColorStop(1, '#020617');
+            break;
+        }
+        this.ctx.fillStyle = gradient;
+        this.ctx.fillRect(0, 0, this.worldWidth, this.worldHeight);
+      }
+
+      drawScoreUI() {
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.font = 'bold 16px sans-serif';
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText(`SCORE: ${this.score}`, 20, 30);
+        
+        // レベル表示
+        this.ctx.fillStyle = '#facc15';
+        this.ctx.fillText(`LV. ${this.playerLevel}`, 140, 30);
+
+        // 収集状況
+        this.ctx.fillStyle = '#ffffff';
+        const collected = this.coins.filter(c => c.collected).length;
+        this.ctx.fillText(`🪙 ${collected} / ${this.totalCoins}`, 220, 30);
+      }
+    }
+
+    // ================= MODAL & PLAY EVENTS =================
+    const modalPlay = document.getElementById('modal-play');
+    const canvas = document.getElementById('game-canvas');
+    const overlay = document.getElementById('game-overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayMsg = document.getElementById('overlay-msg');
+    let activeGameData = null; // 現在モーダルで起動中のゲームデータ
+
+    function openGameModal(gameData) {
+      activeGameData = gameData;
+      document.getElementById('modal-game-title').innerText = gameData.title;
+      document.getElementById('modal-game-creator').innerText = `by ${gameData.creator}`;
+      modalPlay.classList.remove('hidden');
+
+      if (gameInstance) {
+        gameInstance.unbind();
+      }
+
+      gameInstance = new PhysicsGame(canvas, gameData.map, gameData.config, (status, msg) => {
+        if (status === 'over') {
+          showOverlay('GAME OVER', msg || '再挑戦してください！', '#ef4444');
+        } else if (status === 'clear') {
+          showOverlay('STAGE CLEAR!!', `クリアおめでとう！ スコア: ${gameInstance.score}`, '#10b981');
+        }
+      });
+
+      if (gameLoopId) {
+        cancelAnimationFrame(gameLoopId);
+      }
+      
+      function gameLoop() {
+        if (gameInstance) {
+          gameInstance.update();
+          gameInstance.draw();
+        }
+        gameLoopId = requestAnimationFrame(gameLoop);
+      }
+      gameLoop();
+    }
+
+    function closeGameModal() {
+      modalPlay.classList.add('hidden');
+      if (gameLoopId) {
+        cancelAnimationFrame(gameLoopId);
+        gameLoopId = null;
+      }
+      if (gameInstance) {
+        gameInstance.unbind();
+        gameInstance = null;
+      }
+      overlay.classList.add('hidden');
+    }
+
+    document.getElementById('btn-close-modal').addEventListener('click', closeGameModal);
+    document.getElementById('btn-game-exit').addEventListener('click', closeGameModal);
+
+    function showOverlay(title, msg, color) {
+      overlayTitle.innerText = title;
+      overlayTitle.style.color = color;
+      overlayMsg.innerText = msg;
+      overlay.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-game-restart').addEventListener('click', () => {
+      if (gameInstance) {
+        gameInstance.restart();
+      }
+    });
+
+    // ================= GALLERY RENDERING =================
+    const galleryGrid = document.getElementById('gallery-grid');
+
+    function renderGallery() {
+      galleryGrid.innerHTML = '';
+      document.getElementById('game-count').innerText = `全 ${publishedGames.length} 作品`;
+
+      publishedGames.forEach((game, index) => {
+        const card = document.createElement('div');
+        card.className = 'bg-gray-800 border border-gray-700 hover:border-purple-500 rounded-xl overflow-hidden shadow-md hover:shadow-xl transition flex flex-col justify-between';
+        
+        let previewBg = 'bg-gray-950';
+        if (game.config.theme === 'sunset') previewBg = 'bg-gradient-to-b from-orange-700 to-red-900';
+        if (game.config.theme === 'emerald') previewBg = 'bg-gradient-to-b from-emerald-800 to-teal-950';
+        if (game.config.theme === 'cyberpunk') previewBg = 'bg-gradient-to-b from-purple-800 to-indigo-950';
+
+        card.innerHTML = `
+          <div class="p-5 space-y-4">
+            <div class="h-28 ${previewBg} rounded-lg flex items-center justify-center relative overflow-hidden border border-gray-700">
+              <span class="text-xs bg-black/60 px-2 py-1 rounded text-gray-300 absolute top-2 right-2">テーマ: ${game.config.theme}</span>
+              <div class="flex items-center space-x-2">
+                <span class="text-2xl animate-bounce">🏃</span>
+                <span class="text-yellow-400 text-lg animate-pulse">⭐</span>
+                <span class="text-2xl">🏁</span>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <h4 class="text-lg font-bold text-white line-clamp-1">${escapeHtml(game.title)}</h4>
+              <p class="text-xs text-purple-400 font-medium">作成者: ${escapeHtml(game.creator)}</p>
+              <p class="text-xs text-gray-400 line-clamp-2 h-8 leading-relaxed mt-2">${escapeHtml(game.desc)}</p>
+            </div>
+          </div>
+          <div class="bg-gray-850 px-5 py-3 border-t border-gray-700 flex items-center justify-between gap-2">
+            <button class="btn-play-game flex-grow px-3 py-1.5 bg-purple-600 hover:bg-purple-500 rounded text-xs font-bold text-white transition flex items-center justify-center space-x-1" data-index="${index}">
+              <i data-lucide="play" class="w-3 h-3"></i>
+              <span>プレイする</span>
+            </button>
+            <button class="btn-dl-game px-3 py-1.5 bg-green-700 hover:bg-green-600 rounded text-xs font-bold text-white transition flex items-center justify-center space-x-1" data-index="${index}">
+              <i data-lucide="download" class="w-3 h-3"></i>
+              <span>DL</span>
+            </button>
+          </div>
+        `;
+        galleryGrid.appendChild(card);
+      });
+
+      // イベント紐づけ
+      document.querySelectorAll('.btn-play-game').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+          openGameModal(publishedGames[idx]);
+        });
+      });
+
+      document.querySelectorAll('.btn-dl-game').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+          exportToStandAloneHTML(publishedGames[idx]);
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // ================= CREATOR ACTIONS: TEST PLAY & PUBLISH =================
+    document.getElementById('btn-test-play').addEventListener('click', () => {
+      // 簡易バリデーション
+      let hasPlayer = false;
+      let hasGoal = false;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (mapData[r][c] === 'P') hasPlayer = true;
+          if (mapData[r][c] === 4) hasGoal = true;
+        }
+      }
+
+      if (!hasPlayer) {
+        showToast('エラー: スタート位置(🏃)を配置してください！');
+        return;
+      }
+      if (!hasGoal) {
+        showToast('エラー: ゴール旗(🏁)を配置してください！');
+        return;
+      }
+
+      const testGame = {
+        title: document.getElementById('config-title').value + " (テスト)",
+        creator: document.getElementById('config-creator').value,
+        desc: document.getElementById('config-desc').value,
+        config: {
+          speed: sSpeed.value,
+          jump: sJump.value,
+          gravity: sGrav.value,
+          theme: document.getElementById('config-theme').value
+        },
+        map: mapData
+      };
+      openGameModal(testGame);
+    });
+
+    document.getElementById('btn-publish').addEventListener('click', () => {
+      const title = document.getElementById('config-title').value.trim();
+      const creator = document.getElementById('config-creator').value.trim();
+      const desc = document.getElementById('config-desc').value.trim();
+
+      if (!title) {
+        showToast('エラー: タイトルを入力してください');
+        return;
+      }
+
+      let hasPlayer = false;
+      let hasGoal = false;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (mapData[r][c] === 'P') hasPlayer = true;
+          if (mapData[r][c] === 4) hasGoal = true;
+        }
+      }
+
+      if (!hasPlayer) {
+        showToast('エラー: スタート位置(🏃)を配置してください！');
+        return;
+      }
+      if (!hasGoal) {
+        showToast('エラー: ゴール旗(🏁)を配置してください！');
+        return;
+      }
+
+      const newGame = {
+        id: "user-" + Date.now(),
+        title: title,
+        creator: creator || "名無しのクリエイター",
+        desc: desc || "説明はありません。",
+        config: {
+          speed: sSpeed.value,
+          jump: sJump.value,
+          gravity: sGrav.value,
+          theme: document.getElementById('config-theme').value
+        },
+        map: mapData
+      };
+
+      const stored = localStorage.getItem('haneigame_user_games');
+      let userGames = [];
+      if (stored) {
+        try {
+          userGames = JSON.parse(stored);
+        } catch(e) {}
+      }
+      userGames.push(newGame);
+      saveUserGames(userGames);
+
+      loadGames();
+      showToast('haneigame.com にゲームを投稿しました！');
+      switchSection('gallery');
+    });
+
+    // ================= DOWNLOAD STANDALONE HTML =================
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      const gameData = {
+        title: document.getElementById('config-title').value,
+        creator: document.getElementById('config-creator').value,
+        desc: document.getElementById('config-desc').value,
+        config: {
+          speed: sSpeed.value,
+          jump: sJump.value,
+          gravity: sGrav.value,
+          theme: document.getElementById('config-theme').value
+        },
+        map: mapData
+      };
+      exportToStandAloneHTML(gameData);
+    });
+
+    document.getElementById('btn-modal-download').addEventListener('click', () => {
+      if (activeGameData) {
+        exportToStandAloneHTML(activeGameData);
+      }
+    });
+
+    // 正確に動作するスタンドアロンHTML書き出し関数 (バグ修正版)
+    function exportToStandAloneHTML(gameData) {
+      const serializedData = JSON.stringify(gameData);
+      const safeTitle = escapeHtml(gameData.title);
+      const safeCreator = escapeHtml(gameData.creator);
+      const safeDesc = escapeHtml(gameData.desc);
+
+      // テンプレートリテラルの競合を防ぐため、文字列結合やエスケープされたプレースホルダーを使用します。
+      const htmlContent = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${safeTitle} - haneigame.com (オフライン版)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      background-color: #1e293b;
+      border: 1px border #334155;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 840px;
+      width: 90%;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+    h1 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      color: #f43f5e;
+    }
+    .creator {
+      font-size: 0.85rem;
+      color: #a78bfa;
+      margin-bottom: 12px;
+    }
+    .desc {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    canvas {
+      background-color: #020617;
+      border: 2px solid #475569;
+      border-radius: 8px;
+      max-width: 100%;
+      height: auto;
+      aspect-ratio: 2 / 1;
+    }
+    .controls {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+    .key {
+      background-color: #334155;
+      color: #f8fafc;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .btn {
+      background-color: #7c3aed;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 10px;
+    }
+    .btn:hover {
+      background-color: #6d28d9;
+    }
+    .footer-brand {
+      margin-top: 30px;
+      font-size: 0.75rem;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>${safeTitle}</h1>
+    <div class="creator">by ${safeCreator}</div>
+    <div class="desc">${safeDesc}</div>
+    <div style="position: relative; display: inline-block; width: 100%;">
+      <canvas id="game" width="800" height="400"></canvas>
+      <div id="overlay" class="overlay hidden">
+        <h2 id="overlay-title" style="font-size: 2rem; margin: 10px 0;">GAME OVER</h2>
+        <p id="overlay-msg" style="margin: 0 0 15px 0; color: #cbd5e1;"></p>
+        <button class="btn" id="btn-restart">リトライ (Rキー)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <span><span class="key">←</span> / <span class="key">→</span> 移動</span>
+      <span><span class="key">Space</span> / <span class="key">↑</span> ジャンプ</span>
+      <span><span class="key">R</span> リセット</span>
+    </div>
+    <div class="footer-brand">
+      Created & Powered by <a href="https://haneigame.com" style="color:#64748b; text-decoration:none;">haneigame.com</a>
+    </div>
+  </div>
+
+  <script>
+    const gameData = ${serializedData};
+    const COLS = 24;
+    const ROWS = 12;
+
+    class SingleGame {
+      constructor(canvas, data) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.map = JSON.parse(JSON.stringify(data.map));
+        this.config = data.config;
+        this.tileSize = 40;
+        this.worldWidth = COLS * this.tileSize;
+        this.worldHeight = ROWS * this.tileSize;
+        
+        this.keys = { left: false, right: false, up: false };
+        this.score = 0;
+        this.totalCoins = 0;
+        this.gameOver = false;
+        this.gameClear = false;
+
+        // レベルアップ要素
+        this.playerLevel = 1;
+        this.levelUpTimer = 0;
+
+        this.initEntities();
+        this.bindEvents();
+      }
+
+      initEntities() {
+        this.walls = [];
+        this.coins = [];
+        this.levelStars = [];
+        this.hazards = [];
+        this.goals = [];
+        this.enemies = [];
+        this.player = null;
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const val = this.map[r][c];
+            const x = c * this.tileSize;
+            const y = r * this.tileSize;
+
+            if (val === 1) {
+              this.walls.push({ x, y, w: this.tileSize, h: this.tileSize });
+            } else if (val === 2) {
+              this.coins.push({ x: x + 10, y: y + 10, w: 20, h: 20, collected: false });
+              this.totalCoins++;
+            } else if (val === 'L') {
+              this.levelStars.push({ x: x + 10, y: y + 10, w: 20, h: 20, collected: false });
+            } else if (val === 3) {
+              this.hazards.push({ x: x + 4, y: y + 20, w: 32, h: 20 });
+            } else if (val === 4) {
+              this.goals.push({ x: x + 5, y: y + 5, w: 30, h: 35 });
+            } else if (val === 5) {
+              this.enemies.push({
+                x: x + 5, y: y + 5, w: 30, h: 35,
+                vx: 1.5, startX: x, range: 80
+              });
+            } else if (val === 'P') {
+              this.player = {
+                x: x + 8, y: y + 8, w: 24, h: 32, vx: 0, vy: 0,
+                baseSpeed: parseFloat(this.config.speed),
+                baseJumpForce: parseFloat(this.config.jump),
+                gravity: parseFloat(this.config.gravity),
+                grounded: false
+              };
+            }
+          }
+        }
+
+        if (!this.player) {
+          this.player = {
+            x: 50, y: 50, w: 24, h: 32, vx: 0, vy: 0,
+            baseSpeed: parseFloat(this.config.speed),
+            baseJumpForce: parseFloat(this.config.jump),
+            gravity: parseFloat(this.config.gravity),
+            grounded: false
+          };
+        }
+      }
+
+      bindEvents() {
+        window.addEventListener('keydown', (e) => {
+          if (['ArrowLeft', 'KeyA'].includes(e.code)) this.keys.left = true;
+          if (['ArrowRight', 'KeyD'].includes(e.code)) this.keys.right = true;
+          if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+            this.keys.up = true;
+            e.preventDefault();
+          }
+          if (e.code === 'KeyR') this.restart();
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (['ArrowLeft', 'KeyA'].includes(e.code)) this.keys.left = false;
+          if (['ArrowRight', 'KeyD'].includes(e.code)) this.keys.right = false;
+          if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) this.keys.up = false;
+        });
+      }
+
+      restart() {
+        this.score = 0;
+        this.gameOver = false;
+        this.gameClear = false;
+        this.playerLevel = 1;
+        this.levelUpTimer = 0;
+        this.initEntities();
+        document.getElementById('overlay').classList.add('hidden');
+      }
+
+      get currentSpeed() {
+        return this.player.baseSpeed + (this.playerLevel - 1) * 1.5;
+      }
+
+      get currentJumpForce() {
+        return this.player.baseJumpForce + (this.playerLevel - 1) * 1.2;
+      }
+
+      update() {
+        if (this.gameOver || this.gameClear) return;
+
+        const p = this.player;
+
+        if (this.keys.left) p.vx = -this.currentSpeed;
+        else if (this.keys.right) p.vx = this.currentSpeed;
+        else {
+          p.vx *= 0.8;
+          if (Math.abs(p.vx) < 0.1) p.vx = 0;
+        }
+
+        p.vy += p.gravity;
+        if (p.vy > 12) p.vy = 12;
+
+        if (this.keys.up && p.grounded) {
+          p.vy = -this.currentJumpForce;
+          p.grounded = false;
+        }
+
+        p.x += p.vx;
+        this.checkCollisionX(p);
+
+        p.y += p.vy;
+        p.grounded = false;
+        this.checkCollisionY(p);
+
+        if (p.y > this.worldHeight + 100) {
+          this.triggerGameOver('穴に落ちてしまった！');
+        }
+
+        this.coins.forEach(c => {
+          if (!c.collected && this.rectOverlap(p, c)) {
+            c.collected = true;
+            this.score += 100;
+          }
+        });
+
+        this.levelStars.forEach(s => {
+          if (!s.collected && this.rectOverlap(p, s)) {
+            s.collected = true;
+            this.playerLevel++;
+            this.score += 500;
+            this.levelUpTimer = 40;
+          }
+        });
+
+        this.enemies.forEach(enemy => {
+          enemy.x += enemy.vx;
+          if (Math.abs(enemy.x - enemy.startX) > enemy.range) {
+            enemy.vx *= -1;
+          }
+
+          if (this.rectOverlap(p, enemy)) {
+            if (p.vy > 0 && p.y + p.h - p.vy <= enemy.y + 10) {
+              this.enemies = this.enemies.filter(e => e !== enemy);
+              p.vy = -this.currentJumpForce * 0.7;
+              this.score += 200;
+            } else {
+              this.triggerGameOver('エネミーに触れてしまった！');
+            }
+          }
+        });
+
+        this.hazards.forEach(hazard => {
+          if (this.rectOverlap(p, hazard)) {
+            this.triggerGameOver('トゲに刺さってしまった！');
+          }
+        });
+
+        this.goals.forEach(goal => {
+          if (this.rectOverlap(p, goal)) {
+            this.triggerGameClear();
+          }
+        });
+
+        if (this.levelUpTimer > 0) {
+          this.levelUpTimer--;
+        }
+      }
+
+      checkCollisionX(p) {
+        this.walls.forEach(w => {
+          if (this.rectOverlap(p, w)) {
+            if (p.vx > 0) { p.x = w.x - p.w; p.vx = 0; }
+            else if (p.vx < 0) { p.x = w.x + w.w; p.vx = 0; }
+          }
+        });
+      }
+
+      checkCollisionY(p) {
+        this.walls.forEach(w => {
+          if (this.rectOverlap(p, w)) {
+            if (p.vy > 0) { p.y = w.y - p.h; p.vy = 0; p.grounded = true; }
+            else if (p.vy < 0) { p.y = w.y + w.h; p.vy = 0; }
+          }
+        });
+      }
+
+      rectOverlap(r1, r2) {
+        return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+      }
+
+      triggerGameOver(msg) {
+        this.gameOver = true;
+        showOverlay('GAME OVER', msg, '#ef4444');
+      }
+
+      triggerGameClear() {
+        this.gameClear = true;
+        showOverlay('STAGE CLEAR!!', 'クリアおめでとう！ スコア: ' + this.score, '#10b981');
+      }
+
+      draw() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const scaleX = this.canvas.width / this.worldWidth;
+        const scaleY = this.canvas.height / this.worldHeight;
+        this.ctx.save();
+        this.ctx.scale(scaleX, scaleY);
+
+        let grad = this.ctx.createLinearGradient(0, 0, 0, this.worldHeight);
+        if (this.config.theme === 'sunset') {
+          grad.addColorStop(0, '#f97316'); grad.addColorStop(1, '#7c2d12');
+        } else if (this.config.theme === 'emerald') {
+          grad.addColorStop(0, '#064e3b'); grad.addColorStop(1, '#022c22');
+        } else if (this.config.theme === 'cyberpunk') {
+          grad.addColorStop(0, '#581c87'); grad.addColorStop(1, '#1e1b4b');
+        } else {
+          grad.addColorStop(0, '#0f172a'); grad.addColorStop(1, '#020617');
+        }
+        this.ctx.fillStyle = grad;
+        this.ctx.fillRect(0, 0, this.worldWidth, this.worldHeight);
+
+        this.ctx.fillStyle = '#1e3a8a';
+        this.walls.forEach(w => {
+          this.ctx.fillRect(w.x, w.y, w.w, w.h);
+          this.ctx.strokeStyle = '#3b82f6';
+          this.ctx.strokeRect(w.x, w.y, w.w, w.h);
+        });
+
+        this.ctx.fillStyle = '#fbbf24';
+        this.coins.forEach(c => {
+          if (!c.collected) {
+            this.ctx.beginPath();
+            this.ctx.arc(c.x + c.w/2, c.y + c.h/2, c.w/2, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.strokeStyle = '#f59e0b';
+            this.ctx.stroke();
+          }
+        });
+
+        this.levelStars.forEach(s => {
+          if (!s.collected) {
+            this.ctx.fillStyle = '#facc15';
+            this.drawStar(s.x + s.w/2, s.y + s.h/2, 5, s.w/2, s.w/4);
+          }
+        });
+
+        this.ctx.fillStyle = '#ef4444';
+        this.hazards.forEach(h => {
+          this.ctx.beginPath();
+          this.ctx.moveTo(h.x, h.y + h.h);
+          this.ctx.lineTo(h.x + h.w/2, h.y);
+          this.ctx.lineTo(h.x + h.w, h.y + h.h);
+          this.ctx.closePath();
+          this.ctx.fill();
+        });
+
+        this.goals.forEach(g => {
+          this.ctx.fillStyle = '#10b981';
+          this.ctx.fillRect(g.x + 2, g.y, 4, g.h);
+          this.ctx.beginPath();
+          this.ctx.moveTo(g.x + 6, g.y);
+          this.ctx.lineTo(g.x + 28, g.y + 10);
+          this.ctx.lineTo(g.x + 6, g.y + 20);
+          this.ctx.closePath();
+          this.ctx.fill();
+        });
+
+        this.enemies.forEach(e => {
+          this.ctx.fillStyle = '#a855f7';
+          this.ctx.fillRect(e.x, e.y, e.w, e.h);
+          this.ctx.fillStyle = '#fff';
+          this.ctx.fillRect(e.x + 4, e.y + 8, 6, 6);
+          this.ctx.fillRect(e.x + e.w - 10, e.y + 8, 6, 6);
+          this.ctx.fillStyle = '#000';
+          this.ctx.fillRect(e.x + 6, e.y + 10, 3, 3);
+          this.ctx.fillRect(e.x + e.w - 8, e.y + 10, 3, 3);
+        });
+
+        const p = this.player;
+        if (this.playerLevel > 1) {
+          this.ctx.save();
+          this.ctx.shadowBlur = 15;
+          this.ctx.shadowColor = this.playerLevel === 2 ? '#eab308' : '#ec4899';
+          this.ctx.strokeStyle = this.playerLevel === 2 ? '#facc15' : '#f472b6';
+          this.ctx.lineWidth = 3;
+          this.ctx.strokeRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4);
+          this.ctx.restore();
+        }
+
+        this.ctx.fillStyle = this.playerLevel === 1 ? '#6366f1' : (this.playerLevel === 2 ? '#eab308' : '#ec4899');
+        this.ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        this.ctx.fillStyle = '#38bdf8';
+        if (p.vx >= 0) {
+          this.ctx.fillRect(p.x + 12, p.y + 6, 10, 8);
+        } else {
+          this.ctx.fillRect(p.x + 2, p.y + 6, 10, 8);
+        }
+
+        if (this.levelUpTimer > 0) {
+          this.ctx.fillStyle = '#fbbf24';
+          this.ctx.font = 'bold 24px sans-serif';
+          this.ctx.textAlign = 'center';
+          this.ctx.fillText("LEVEL UP!! ⭐", p.x + p.w/2, p.y - 15 - (40 - this.levelUpTimer) * 0.5);
+        }
+
+        this.ctx.restore();
+        this.drawScoreUI();
+      }
+
+      drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+        let rot = Math.PI / 2 * 3;
+        let x = cx;
+        let y = cy;
+        let step = Math.PI / spikes;
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, cy - outerRadius)
+        for (let i = 0; i < spikes; i++) {
+          x = cx + Math.cos(rot) * outerRadius;
+          y = cy + Math.sin(rot) * outerRadius;
+          this.ctx.lineTo(x, y);
+          rot += step;
+
+          x = cx + Math.cos(rot) * innerRadius;
+          y = cy + Math.sin(rot) * innerRadius;
+          this.ctx.lineTo(x, y);
+          rot += step;
+        }
+        this.ctx.lineTo(cx, cy - outerRadius);
+        this.ctx.closePath();
+        this.ctx.fill();
+      }
+
+      drawScoreUI() {
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.font = 'bold 16px sans-serif';
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText("SCORE: " + this.score, 20, 30);
+        this.ctx.fillStyle = '#facc15';
+        this.ctx.fillText("LV. " + this.playerLevel, 140, 30);
+        this.ctx.fillStyle = '#ffffff';
+        const collected = this.coins.filter(c => c.collected).length;
+        this.ctx.fillText("🪙 " + collected + " / " + this.totalCoins, 220, 30);
+      }
+    }
+
+    const canvas = document.getElementById('game');
+    const overlay = document.getElementById('overlay');
+    const app = new SingleGame(canvas, gameData);
+
+    function showOverlay(title, msg, color) {
+      document.getElementById('overlay-title').innerText = title;
+      document.getElementById('overlay-title').style.color = color;
+      document.getElementById('overlay-msg').innerText = msg;
+      overlay.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-restart').addEventListener('click', () => app.restart());
+
+    function loop() {
+      app.update();
+      app.draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  <\/script>
+</body>
+</html>`;
+
+      // 擬似ダウンロードトリガー
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const filename = `${gameData.title.replace(/[^a-zA-Z0-9ぁ-んァ-ヶー一-龠]/g, '_')}_offline.html`;
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      showToast(`ゲーム「${gameData.title}」をHTMLとしてダウンロードしました！`);
+    }
+
+    // ================= INITIALIZE =================
+    window.onload = () => {
+      // 1. サンプルゲームをローカルからロード
+      loadGames();
+      
+      // 2. マップ初期化 (床のサンプル配置)
+      for (let c = 0; c < COLS; c++) {
+        mapData[ROWS - 1][c] = 1;
+      }
+      mapData[10][1] = 'P';
+      mapData[10][22] = 4;
+    }
+  </script>
+</body>
+</html>
