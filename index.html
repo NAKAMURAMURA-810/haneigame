@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>haneigame v0.1.0</title>
+  <title>haneigame v0.2.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -43,15 +43,24 @@
       </div>
       <div>
         <h1 class="text-2xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
-          haneigame.com <span class="text-xs bg-purple-950 text-purple-300 px-2 py-0.5 rounded-full font-mono">v0.1.0</span>
+          haneigame<span class="text-xs bg-purple-950 text-purple-300 px-2 py-0.5 rounded-full font-mono">v0.2.0</span>
         </h1>
-        <p class="text-xs text-gray-400">自分だけのゲームを創ろう</p>
+        <p class="text-xs text-gray-400">自分だけのゲームを創ってシェアしよう</p>
       </div>
     </div>
+
+    <!-- 6桁コード検索エリア -->
+    <div class="flex items-center space-x-2 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700 w-full sm:w-auto">
+      <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
+      <input id="search-code-input" type="text" maxlength="6" placeholder="6桁コードでゲームを検索" class="bg-transparent text-sm text-white focus:outline-none w-40 font-mono tracking-widest placeholder:tracking-normal placeholder:font-sans">
+      <button id="btn-search-code" class="bg-purple-600 hover:bg-purple-700 text-xs text-white px-2.5 py-1 rounded font-semibold transition">検索</button>
+      <button id="btn-clear-search" class="hidden text-gray-400 hover:text-white text-xs px-1.5 py-1">クリア</button>
+    </div>
+
     <nav class="flex items-center space-x-2">
       <button id="nav-gallery" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition flex items-center space-x-2 text-sm font-medium">
         <i data-lucide="play" class="w-4 h-4"></i>
-        <span>ゲームを遊ぶ/投稿一覧</span>
+        <span>ゲームを遊ぶ / 投稿一覧</span>
       </button>
       <button id="nav-creator" class="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition flex items-center space-x-2 text-sm font-medium">
         <i data-lucide="wrench" class="w-4 h-4"></i>
@@ -65,10 +74,11 @@
     <section id="section-gallery" class="space-y-8">
       <div class="bg-gradient-to-r from-gray-800 to-gray-850 p-6 rounded-2xl border border-gray-700 flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="space-y-2 max-w-xl">
-          <span class="bg-purple-900/50 text-purple-300 border border-purple-700 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider">No Code Game Builder - v0.1.0</span>
-          <h2 class="text-3xl font-extrabold text-white">新要素満載！動く床と選べる衣装でアクションが更に進化！</h2>
+          <span class="bg-purple-900/50 text-purple-300 border border-purple-700 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider">No Code Game Builder - v0.2.0</span>
+          <h2 class="text-3xl font-extrabold text-white">ついに覚醒！ 遠距離攻撃システム＆6桁の暗号シェア機能搭載！</h2>
           <p class="text-gray-400 text-sm leading-relaxed">
-            v0.1.0では、プレイヤーの**「コスチューム(スキン)選択」**、タテに動く障害物**「タテエネミー(🦇)」**、そして乗って移動できる**「動くブロック(↔️)」**が登場！アスレチックの幅がぐっと広がりました！
+            v0.2.0では、プレイヤーに強力な遠距離魔法攻撃を実装！「S」キーで左方向へ攻撃、「F」キーで右方向へ攻撃して邪魔なエネミーを退治できます。
+            さらに、ゲームごとに「6桁の暗証コード（数字）」を自由に設定して、友達に直接シェアできるようになりました！
           </p>
         </div>
         <button id="btn-hero-create" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-xl shadow-lg shadow-purple-500/20 font-bold transition transform hover:scale-105 flex items-center space-x-2">
@@ -81,7 +91,7 @@
         <div class="flex justify-between items-center mb-6">
           <h3 class="text-xl font-bold flex items-center space-x-2 text-gray-100">
             <i data-lucide="grid" class="text-purple-400"></i>
-            <span>投稿されたゲーム一覧</span>
+            <span id="gallery-title-text">投稿されたゲーム一覧</span>
           </h3>
           <span id="game-count" class="text-xs bg-gray-800 border border-gray-700 px-3 py-1 rounded-full text-gray-400">
             全 0 作品
@@ -101,7 +111,7 @@
             <div class="flex items-center space-x-3">
               <i data-lucide="edit" class="w-6 h-6 text-purple-400"></i>
               <div>
-                <h3 class="font-bold text-lg text-white">マップエディター <span class="text-xs text-yellow-400">v0.1.0 新要素追加!</span></h3>
+                <h3 class="font-bold text-lg text-white">マップエディター <span class="text-xs text-yellow-400">v0.2.0 長距離攻撃 & 6桁コード対応</span></h3>
                 <p class="text-xs text-gray-400">パレットからパーツを選択し、グリッド上をクリックまたはドラッグして配置します</p>
               </div>
             </div>
@@ -130,7 +140,7 @@
               </button>
               <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="M">
                 <span class="w-5 h-5 bg-cyan-600 rounded border border-cyan-400 block flex items-center justify-center text-[10px]">↔️</span>
-                <span class="text-xs font-medium text-cyan-400">動くブロック (NEW)</span>
+                <span class="text-xs font-medium text-cyan-400">動くブロック</span>
               </button>
               <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="2">
                 <span class="w-5 h-5 bg-amber-400 rounded-full border border-amber-300 block flex items-center justify-center text-[10px]">🪙</span>
@@ -154,7 +164,7 @@
               </button>
               <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="V">
                 <span class="w-5 h-5 bg-red-800 rounded-full border border-red-500 block flex items-center justify-center text-[10px]">🦇</span>
-                <span class="text-xs font-medium text-red-300">タテ敵 (NEW)</span>
+                <span class="text-xs font-medium text-red-300">タテ敵</span>
               </button>
               <button class="palette-btn flex items-center space-x-2 px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 hover:bg-gray-850 transition" data-tile="P">
                 <span class="w-5 h-5 bg-indigo-500 rounded-sm border border-indigo-400 block flex items-center justify-center text-[10px]">🏃</span>
@@ -193,12 +203,20 @@
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1">説明文・ルール</label>
-                <textarea id="config-desc" rows="2" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 resize-none">動くブロックを乗り継いで進もう！星(⭐)を集めてレベルアップだ！</textarea>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">
+                  シェア用の6桁数字コード <span class="text-red-400 text-[10px] font-bold">必須</span>
+                </label>
+                <input id="config-code" type="text" maxlength="6" value="" placeholder="半角数字6桁 (例: 123456)" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 font-mono tracking-wider">
+                <span class="text-[10px] text-gray-400 mt-1 block">※重複したコードは投稿できません</span>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-gray-400 mb-1">プレイヤー衣装 (NEW!)</label>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">説明文・ルール</label>
+                <textarea id="config-desc" rows="2" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 resize-none">S・Fキーで攻撃！動くブロックを乗り継いで進もう！</textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 mb-1">プレイヤー衣装</label>
                 <select id="config-costume" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500">
                   <option value="runner">🏃 デフォルト</option>
                   <option value="astro">🧑‍🚀 宇宙飛行士</option>
@@ -261,7 +279,7 @@
 
             <div class="border-t border-gray-700 my-4 pt-4">
               <p class="text-xs text-gray-400 mb-2 leading-relaxed">
-                ※「単体HTMLをダウンロード」すると、この設定とマップを含んだ高機能なオフライン互換HTMLファイルがダウンロードされます。
+                ※「単体HTMLをダウンロード」すると、設定・マップ、そして新しい攻撃モードをすべて搭載したオフライン用HTMLファイルをダウンロードできます。
               </p>
               <button id="btn-download-html" class="w-full py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-lg transition flex items-center justify-center space-x-2">
                 <i data-lucide="download" class="w-5 h-5"></i>
@@ -280,7 +298,10 @@
     <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
       <div class="px-6 py-4 bg-gray-850 border-b border-gray-700 flex justify-between items-center">
         <div>
-          <h3 id="modal-game-title" class="text-xl font-bold text-white">ゲームプレイ</h3>
+          <div class="flex items-center space-x-2">
+            <h3 id="modal-game-title" class="text-xl font-bold text-white">ゲームプレイ</h3>
+            <span id="modal-game-code" class="text-xs bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded font-mono font-bold">CODE: ------</span>
+          </div>
           <p id="modal-game-creator" class="text-xs text-purple-400 font-semibold">by クリエイター</p>
         </div>
         <button id="btn-close-modal" class="text-gray-400 hover:text-white transition p-1 bg-gray-700 hover:bg-gray-600 rounded">
@@ -306,10 +327,12 @@
         </div>
       </div>
 
-      <div class="px-6 py-4 bg-gray-850 border-t border-gray-700 flex flex-wrap justify-between items-center gap-4 text-sm">
-        <div class="flex items-center space-x-6 text-gray-400">
-          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">← / →</span> 移動</span>
-          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">Space / ↑</span> ジャンプ</span>
+      <div class="px-6 py-4 bg-gray-850 border-t border-gray-700 flex flex-wrap justify-between items-center gap-4 text-xs md:text-sm">
+        <div class="flex flex-wrap items-center gap-4 text-gray-400">
+          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">←/→</span> 移動</span>
+          <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">Space/↑</span> ジャンプ</span>
+          <span class="flex items-center"><span class="bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded text-xs mr-2 font-mono">S</span> 左へ魔法</span>
+          <span class="flex items-center"><span class="bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded text-xs mr-2 font-mono">F</span> 右へ魔法</span>
           <span class="flex items-center"><span class="bg-gray-700 px-2 py-0.5 rounded text-white text-xs mr-2 font-mono">R</span> リセット</span>
         </div>
         <div class="flex items-center space-x-2">
@@ -327,7 +350,7 @@
       <div class="px-6 py-4 bg-purple-900/40 border-b border-purple-950 flex justify-between items-center">
         <h3 class="text-xl font-bold text-yellow-300 flex items-center space-x-2">
           <i data-lucide="sparkles" class="w-5 h-5 text-yellow-400"></i>
-          <span>haneigameでゲームを作る方法 (v0.1.0)</span>
+          <span>haneigameの作り方 (v0.2.0)</span>
         </h3>
         <button id="btn-close-tutorial" class="text-gray-400 hover:text-white transition p-1 bg-gray-800 hover:bg-gray-700 rounded">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -335,27 +358,33 @@
       </div>
       <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
         <div class="space-y-3">
+          <h4 class="font-bold text-yellow-300 text-md flex items-center">
+            <span class="bg-yellow-500 text-gray-900 rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2 font-bold">✨</span>
+            新機能：プレイヤーの遠距離魔法攻撃
+          </h4>
+          <p class="text-xs text-gray-300 leading-relaxed pl-7">
+            プレイ中に、「S」キーで左方向、「F」キーで右方向に強力な火弾を発射してエネミー（👾や🦇）を倒すことができます！ アスレチック要素だけでなく、本格シューティングアクションのゲームも作れるようになりました！
+          </p>
+        </div>
+        <div class="space-y-3">
+          <h4 class="font-bold text-yellow-300 text-md flex items-center">
+            <span class="bg-yellow-500 text-gray-900 rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2 font-bold">✨</span>
+            新機能：6桁コードでのシェア
+          </h4>
+          <p class="text-xs text-gray-300 leading-relaxed pl-7">
+            ゲームを保存・投稿する際、自分だけの「6桁数字コード（重複エラー防止機能付き）」を設定します。他の人がトップページの検索欄にこの6桁を入れると、一瞬であなたのゲームにアクセスしてプレイ可能になります。
+          </p>
+        </div>
+        <div class="space-y-3">
           <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">1</span> パレットから選んで描く</h4>
           <p class="text-xs text-gray-300 leading-relaxed pl-7">
-            「壁」「コイン」「トゲ」「エネミー」に加え、左右に動いて乗りこなせる**「動くブロック (↔️)」**が登場。クリックかドラッグで手軽に配置できます。
+            「壁」「コイン」「トゲ」「エネミー」に加え、左右に動いて乗りこなせる「動くブロック (↔️)」を自由に配置可能です。
           </p>
         </div>
         <div class="space-y-3">
-          <h4 class="font-bold text-yellow-300 text-md flex items-center"><span class="bg-yellow-500 text-gray-900 rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2 font-bold">2</span> ２つの新型エネミーを攻略！</h4>
-          <p class="text-xs text-gray-300 leading-relaxed pl-7">
-            ヨコに往復する**「ヨコ敵(👾)」**だけでなく、新たに上下に空を飛ぶように移動する**「タテ敵(🦇)」**が追加されました。動きを見極めてジャンプで回避したり、上から踏んで倒しましょう！
-          </p>
-        </div>
-        <div class="space-y-3">
-          <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">3</span> プレイヤーのコスチューム（衣装）</h4>
-          <p class="text-xs text-gray-300 leading-relaxed pl-7">
-            右側の基本設定で「🏃 ランナー」「🧑‍🚀 宇宙船員」「🥷 忍者」「🐱 ネコ」のスキンを変更できるようになりました！好みの見た目でプレイ可能です。
-          </p>
-        </div>
-        <div class="space-y-3">
-          <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">4</span> 必須の配置パーツ</h4>
+          <h4 class="font-bold text-white text-md flex items-center"><span class="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2">2</span> スタート・ゴールは必須</h4>
           <p class="text-xs text-gray-300 leading-relaxed pl-7 text-yellow-200">
-            スタート位置（🏃）と、ゴール旗（🏁）を最低1つずつ配置すれば、どこでもテストプレイ＆世界に向けて公開・DLが可能です！
+            スタート位置（🏃）とゴール旗（🏁）を最低1つずつ設置してください。
           </p>
         </div>
       </div>
@@ -374,7 +403,7 @@
 
   <footer class="bg-gray-950 border-t border-gray-800 text-gray-500 text-center py-6 text-xs mt-12 space-y-2">
     <p>© 2026 haneigame.com. All rights reserved.</p>
-    <p>完全ノーコード・どこでも遊べるゲーム作成プラットフォーム</p>
+    <p>完全ノーコード・どこでも遊べるゲーム作成プラットフォーム v0.2.0</p>
   </footer>
 
   <script>
@@ -389,67 +418,70 @@
     let selectedTileType = '1';
 
     let publishedGames = [];
+    let isSearchActive = false;
 
-    // デモ初期データ (v0.1.0の新要素を紹介する構成)
+    // デモ初期データ (v0.2.0 新要素：攻撃が楽しいエネミーステージ ＋ 6桁コード登録済み)
     const DEMO_GAMES = [
       {
-        id: "demo-v1-1",
-        title: "大空のフローティング・ロード",
+        id: "demo-v2-1",
+        code: "222222",
+        title: "バトル・マジック・キャッスル",
         creator: "ハネイ公式",
-        desc: "新登場の「動くブロック(↔️)」と、上下に飛ぶ「タテ敵(🦇)」を体験できる空中アスレチック！",
+        desc: "神猫の初陣！S・Fキーで魔法弾を打ち、行く手を阻むコウモリ(🦇)やモンスター(👾)を討伐せよ！",
         config: {
-          speed: 5,
+          speed: 5.5,
           jump: 11,
           gravity: 0.6,
-          theme: "emerald",
-          costume: "astro"
+          theme: "cyberpunk",
+          costume: "cat"
         },
         map: [
           [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
           [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],
-          [0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],
-          [0,0,0,0,0,0,0,0,0,'V',0,0,0,0,0,'L',0,0,1,1,1,1,1],
-          [0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1],
-          [0,0,0,'M',0,0,0,0,0,0,0,0,'M',0,0,0,0,0,1,1,1,1,1,1],
-          [0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,1,1,1,1,1,1],
-          [0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,1,1,1,1,1,1],
-          [1,'P',0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1],
+          [0,0,0,0,0,0,0,0,'V',0,0,0,0,'V',0,0,0,0,0,0,0,1,1,1],
+          [0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,1,1,1,1],
+          [0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1,0,0,0,1,1,1,1,1],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1],
+          [0,0,0,'M',0,0,0,5,0,0,0,0,0,5,0,0,'M',0,1,1,1,1,1,1],
+          [0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1],
+          [0,0,'L',0,0,0,0,0,3,3,3,3,3,0,0,0,0,0,1,1,1,1,1,1],
+          [0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1],
+          [1,'P',1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1],
           [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
         ]
       },
       {
-        id: "demo-v1-2",
-        title: "シャドウ・ニンジャ・エスケープ",
-        creator: "クリエイター・シノビ",
-        desc: "素早い動きが求められる隠れ里ステージ。忍者のコスチュームで障害物をすり抜けろ！",
+        id: "demo-v2-2",
+        code: "999999",
+        title: "フローティング・シューター",
+        creator: "シノビ・マスター",
+        desc: "ニンジャスキンの二段攻撃。空中ブロックを渡り歩きながら、タイミングよく左右へたまを投げ抜け！",
         config: {
-          speed: 6,
-          jump: 12,
+          speed: 6.5,
+          jump: 12.5,
           gravity: 0.65,
-          theme: "cyberpunk",
+          theme: "sunset",
           costume: "ninja"
         },
         map: [
           [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
           [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0],
-          [0,0,0,0,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1],
-          [0,0,'M',0,0,0,1,1,1,1,0,0,'M',0,0,0,0,0,1,1,1,1,1,1],
-          [0,0,0,0,0,1,1,1,1,1,1,0,0,0,1,1,0,1,1,1,1,1,1,1],
-          [0,0,0,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1],
-          [0,0,0,1,1,1,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,1],
-          [0,0,'L',1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-          [0,0,0,0,5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-          [1,'P',0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [0,0,0,0,0,0,2,2,0,0,'V',0,0,'V',0,0,2,2,0,0,0,4,0],
+          [0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,1,1,1,1,0,1,1,1,1],
+          [0,0,'M',0,0,0,0,0,0,0,0,'M',0,0,0,0,0,0,0,0,1,1,1,1],
+          [0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1],
+          [0,0,0,0,0,'M',0,0,1,1,1,1,1,1,1,0,0,'M',0,1,1,1,1,1],
+          [0,0,0,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1],
+          [0,0,'L',1,1,1,1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1],
+          [0,0,0,0,5,1,1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1],
+          [1,'P',0,0,1,1,1,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1],
           [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
         ]
       }
     ];
 
     function loadGames() {
-      const stored = localStorage.getItem('haneigame_user_games');
+      const stored = localStorage.getItem('haneigame_user_games_v2');
       if (stored) {
         try {
           publishedGames = [...DEMO_GAMES, ...JSON.parse(stored)];
@@ -463,7 +495,7 @@
     }
 
     function saveUserGames(userGamesOnly) {
-      localStorage.setItem('haneigame_user_games', JSON.stringify(userGamesOnly));
+      localStorage.setItem('haneigame_user_games_v2', JSON.stringify(userGamesOnly));
     }
 
     function showToast(text) {
@@ -504,14 +536,73 @@
       }
     }
 
-    navGallery.addEventListener('click', () => switchSection('gallery'));
+    navGallery.addEventListener('click', () => {
+      // 検索をリセットして全件に戻す
+      resetSearch();
+      switchSection('gallery');
+    });
     navCreator.addEventListener('click', () => switchSection('creator'));
     document.getElementById('btn-hero-create').addEventListener('click', () => switchSection('creator'));
+
+    // ================= 検索ロジック =================
+    const searchCodeInput = document.getElementById('search-code-input');
+    const btnSearchCode = document.getElementById('btn-search-code');
+    const btnClearSearch = document.getElementById('btn-clear-search');
+    const galleryTitleText = document.getElementById('gallery-title-text');
+
+    btnSearchCode.addEventListener('click', executeSearch);
+    searchCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeSearch();
+    });
+
+    function executeSearch() {
+      const code = searchCodeInput.value.trim();
+      if (!code) {
+        showToast('6桁のコードを入力してください');
+        return;
+      }
+      if (!/^\d{6}$/.test(code)) {
+        showToast('エラー: 6桁の「半角数字」のみ有効です');
+        return;
+      }
+
+      const filtered = publishedGames.filter(g => g.code === code);
+      isSearchActive = true;
+      btnClearSearch.classList.remove('hidden');
+      switchSection('gallery');
+
+      if (filtered.length > 0) {
+        renderFilteredGallery(filtered);
+        galleryTitleText.innerHTML = `検索結果: コード 「<span class="text-purple-400 font-mono font-bold">${code}</span>」`;
+        showToast(`コード ${code} のゲームが見つかりました！`);
+      } else {
+        galleryGrid.innerHTML = `
+          <div class="col-span-full py-12 text-center bg-gray-800 border border-gray-700 rounded-xl space-y-4">
+            <i data-lucide="help-circle" class="w-12 h-12 text-gray-500 mx-auto"></i>
+            <p class="text-gray-300 font-semibold">コード「${code}」に合致するゲームが見つかりませんでした。</p>
+            <p class="text-xs text-gray-500">6桁の数字が合っているかご確認ください。</p>
+            <button onclick="resetSearch()" class="px-4 py-2 bg-gray-700 hover:bg-gray-650 text-xs font-semibold rounded-lg text-white">全件表示に戻す</button>
+          </div>
+        `;
+        document.getElementById('game-count').innerText = `全 0 作品`;
+        galleryTitleText.innerHTML = `検索結果: コード 「<span class="text-red-400 font-mono font-bold">${code}</span>」 （なし）`;
+        lucide.createIcons();
+      }
+    }
+
+    function resetSearch() {
+      searchCodeInput.value = '';
+      isSearchActive = false;
+      btnClearSearch.classList.add('hidden');
+      galleryTitleText.innerText = "投稿されたゲーム一覧";
+      renderGallery();
+    }
+    btnClearSearch.addEventListener('click', resetSearch);
 
     const modalTutorial = document.getElementById('modal-tutorial');
     
     function checkFirstTimeTutorial() {
-      const shown = localStorage.getItem('haneigame_tutorial_shown_v1');
+      const shown = localStorage.getItem('haneigame_tutorial_shown_v2');
       if (!shown) {
         showTutorial();
       }
@@ -523,7 +614,7 @@
 
     function hideTutorial() {
       modalTutorial.classList.add('hidden');
-      localStorage.setItem('haneigame_tutorial_shown_v1', 'true');
+      localStorage.setItem('haneigame_tutorial_shown_v2', 'true');
     }
 
     document.getElementById('btn-show-tutorial').addEventListener('click', showTutorial);
@@ -682,7 +773,7 @@
         this.worldWidth = COLS * this.tileSize;
         this.worldHeight = ROWS * this.tileSize;
 
-        this.keys = { left: false, right: false, up: false };
+        this.keys = { left: false, right: false, up: false, shootLeft: false, shootRight: false };
 
         this.score = 0;
         this.totalCoins = 0;
@@ -691,6 +782,9 @@
 
         this.playerLevel = 1;
         this.levelUpTimer = 0;
+
+        // 攻撃用弾丸リスト {x, y, vx, w, h}
+        this.bullets = [];
 
         this.initEntities();
         this.bindEvents();
@@ -705,6 +799,7 @@
         this.goals = [];
         this.enemies = [];
         this.player = null;
+        this.bullets = [];
 
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
@@ -715,7 +810,6 @@
             if (val === 1) {
               this.walls.push({ x, y, w: this.tileSize, h: this.tileSize });
             } else if (val === 'M') {
-              // 動くプラットフォーム：左右に往復
               this.movingPlatforms.push({
                 x, y, w: this.tileSize, h: this.tileSize,
                 vx: 1.5, startX: x, range: 120
@@ -730,14 +824,12 @@
             } else if (val === 4) {
               this.goals.push({ x: x + 5, y: y + 5, w: 30, h: 35 });
             } else if (val === 5) {
-              // ヨコ移動エネミー
               this.enemies.push({
                 type: 'horizontal',
                 x: x + 5, y: y + 5, w: 30, h: 35,
                 vx: 1.5, vy: 0, startX: x, startY: y, range: 80
               });
             } else if (val === 'V') {
-              // タテ移動エネミー
               this.enemies.push({
                 type: 'vertical',
                 x: x + 5, y: y + 5, w: 30, h: 35,
@@ -779,6 +871,13 @@
             this.keys.up = true;
             e.preventDefault();
           }
+          // 攻撃キー: S(左へ攻撃) / F(右へ攻撃)
+          if (e.code === 'KeyS') {
+            this.shoot('left');
+          }
+          if (e.code === 'KeyF') {
+            this.shoot('right');
+          }
           if (e.code === 'KeyR') {
             this.restart();
           }
@@ -797,12 +896,31 @@
         window.removeEventListener('keyup', this.keyupRef);
       }
 
+      // 遠距離魔法の処理
+      shoot(direction) {
+        if (this.gameOver || this.gameClear) return;
+        const p = this.player;
+        const bulletSpeed = 7;
+        const bulletVx = direction === 'left' ? -bulletSpeed : bulletSpeed;
+        
+        // プレイヤー中心から弾を発射
+        this.bullets.push({
+          x: p.x + p.w / 2 - 6,
+          y: p.y + p.h / 2 - 6,
+          w: 12,
+          h: 12,
+          vx: bulletVx,
+          color: p.costume === 'ninja' ? '#94a3b8' : '#ec4899' // 忍者は手裏剣風、他は魔法弾
+        });
+      }
+
       restart() {
         this.score = 0;
         this.gameOver = false;
         this.gameClear = false;
         this.playerLevel = 1;
         this.levelUpTimer = 0;
+        this.bullets = [];
         this.initEntities();
         if (overlay) overlay.classList.add('hidden');
       }
@@ -887,6 +1005,30 @@
             this.levelUpTimer = 40;
           }
         });
+
+        // 弾丸の更新とエネミーとの当たり判定
+        this.bullets.forEach((b, bIdx) => {
+          b.x += b.vx;
+          
+          // 壁との衝突
+          this.walls.forEach(w => {
+            if (this.rectOverlap(b, w)) {
+              b.destroy = true;
+            }
+          });
+
+          // エネミーとの衝突
+          this.enemies.forEach(enemy => {
+            if (this.rectOverlap(b, enemy)) {
+              b.destroy = true;
+              this.enemies = this.enemies.filter(e => e !== enemy);
+              this.score += 200;
+            }
+          });
+        });
+
+        // 画面外または破壊フラグ付きの弾丸を削除
+        this.bullets = this.bullets.filter(b => !b.destroy && b.x > 0 && b.x < this.worldWidth);
 
         // エネミー（横移動・縦移動）
         this.enemies.forEach(enemy => {
@@ -1076,10 +1218,33 @@
           this.ctx.fill();
         });
 
+        // 弾丸の描画
+        this.bullets.forEach(b => {
+          this.ctx.fillStyle = b.color;
+          if (this.player && this.player.costume === 'ninja') {
+            // 手裏剣型(十字)
+            this.ctx.save();
+            this.ctx.translate(b.x + b.w/2, b.y + b.h/2);
+            this.ctx.fillRect(-b.w/2, -2, b.w, 4);
+            this.ctx.fillRect(-2, -b.h/2, 4, b.h);
+            this.ctx.restore();
+          } else {
+            // 魔法光弾丸(丸)
+            this.ctx.beginPath();
+            this.ctx.arc(b.x + b.w/2, b.y + b.h/2, b.w/2, 0, Math.PI * 2);
+            this.ctx.fill();
+            // 弾の輝き
+            this.ctx.fillStyle = '#ffffff';
+            this.ctx.beginPath();
+            this.ctx.arc(b.x + b.w/2 - 2, b.y + b.h/2 - 2, 2, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
+        });
+
         // エネミーの描画（ヨコ敵とタテ敵）
         this.enemies.forEach(e => {
           if (e.type === 'horizontal') {
-            // ヨコ敵：お馴染みのパープル👾風味
+            // ヨコ敵：パープル👾風味
             this.ctx.fillStyle = '#a855f7';
             this.ctx.fillRect(e.x, e.y, e.w, e.h);
             this.ctx.fillStyle = '#fff';
@@ -1289,6 +1454,7 @@
     function openGameModal(gameData) {
       activeGameData = gameData;
       document.getElementById('modal-game-title').innerText = gameData.title;
+      document.getElementById('modal-game-code').innerText = `CODE: ${gameData.code || '------'}`;
       document.getElementById('modal-game-creator').innerText = `by ${gameData.creator}`;
       modalPlay.classList.remove('hidden');
 
@@ -1351,10 +1517,16 @@
     const galleryGrid = document.getElementById('gallery-grid');
 
     function renderGallery() {
-      galleryGrid.innerHTML = '';
-      document.getElementById('game-count').innerText = `全 ${publishedGames.length} 作品`;
+      renderFilteredGallery(publishedGames);
+    }
 
-      publishedGames.forEach((game, index) => {
+    function renderFilteredGallery(gamesList) {
+      galleryGrid.innerHTML = '';
+      document.getElementById('game-count').innerText = `表示中: ${gamesList.length} / 全 ${publishedGames.length} 作品`;
+
+      gamesList.forEach((game, index) => {
+        // 全体リスト内の元のインデックスを探す
+        const origIndex = publishedGames.findIndex(g => g.id === game.id);
         const card = document.createElement('div');
         card.className = 'bg-gray-800 border border-gray-700 hover:border-purple-500 rounded-xl overflow-hidden shadow-md hover:shadow-xl transition flex flex-col justify-between';
         
@@ -1369,9 +1541,10 @@
           <div class="p-5 space-y-4">
             <div class="h-28 ${previewBg} rounded-lg flex items-center justify-center relative overflow-hidden border border-gray-700">
               <span class="text-xs bg-black/60 px-2 py-1 rounded text-gray-300 absolute top-2 right-2">テーマ: ${game.config.theme}</span>
+              <span class="text-xs bg-purple-950 border border-purple-800 px-2.5 py-0.5 rounded text-purple-300 font-mono font-bold absolute bottom-2 left-2">CODE: ${game.code || '------'}</span>
               <div class="flex items-center space-x-3">
                 <span class="text-2xl animate-bounce">${costumeEmoji}</span>
-                <span class="text-cyan-400 text-lg">↔️</span>
+                <span class="text-xs bg-pink-600 text-white rounded px-1.5 py-0.5">魔法🔥</span>
                 <span class="text-yellow-400 text-lg animate-pulse">⭐</span>
                 <span class="text-2xl">🏁</span>
               </div>
@@ -1383,11 +1556,11 @@
             </div>
           </div>
           <div class="bg-gray-850 px-5 py-3 border-t border-gray-700 flex items-center justify-between gap-2">
-            <button class="btn-play-game flex-grow px-3 py-1.5 bg-purple-600 hover:bg-purple-500 rounded text-xs font-bold text-white transition flex items-center justify-center space-x-1" data-index="${index}">
+            <button class="btn-play-game flex-grow px-3 py-1.5 bg-purple-600 hover:bg-purple-500 rounded text-xs font-bold text-white transition flex items-center justify-center space-x-1" data-index="${origIndex}">
               <i data-lucide="play" class="w-3 h-3"></i>
               <span>プレイする</span>
             </button>
-            <button class="btn-dl-game px-3 py-1.5 bg-green-700 hover:bg-green-600 rounded text-xs font-bold text-white transition flex items-center justify-center space-x-1" data-index="${index}">
+            <button class="btn-dl-game px-3 py-1.5 bg-green-700 hover:bg-green-600 rounded text-xs font-bold text-white transition flex items-center justify-center space-x-1" data-index="${origIndex}">
               <i data-lucide="download" class="w-3 h-3"></i>
               <span>DL</span>
             </button>
@@ -1441,6 +1614,7 @@
       const testGame = {
         title: document.getElementById('config-title').value + " (テスト)",
         creator: document.getElementById('config-creator').value,
+        code: document.getElementById('config-code').value.trim() || "000000",
         desc: document.getElementById('config-desc').value,
         config: {
           speed: sSpeed.value,
@@ -1457,10 +1631,28 @@
     document.getElementById('btn-publish').addEventListener('click', () => {
       const title = document.getElementById('config-title').value.trim();
       const creator = document.getElementById('config-creator').value.trim();
+      const code = document.getElementById('config-code').value.trim();
       const desc = document.getElementById('config-desc').value.trim();
 
       if (!title) {
         showToast('エラー: タイトルを入力してください');
+        return;
+      }
+
+      if (!code) {
+        showToast('エラー: 6桁の数字コードを入力してください！');
+        return;
+      }
+
+      if (!/^\d{6}$/.test(code)) {
+        showToast('エラー: 数字コードは「半角数字6桁」で入力してください！');
+        return;
+      }
+
+      // 重複チェック (すでに同じコードのゲームがないか)
+      const isDuplicate = publishedGames.some(g => g.code === code);
+      if (isDuplicate) {
+        showToast(`エラー: コード 「${code}」 はすでに登録されています。別の数字にしてください。`);
         return;
       }
 
@@ -1484,6 +1676,7 @@
 
       const newGame = {
         id: "user-" + Date.now(),
+        code: code,
         title: title,
         creator: creator || "名無しのクリエイター",
         desc: desc || "説明はありません。",
@@ -1497,7 +1690,7 @@
         map: mapData
       };
 
-      const stored = localStorage.getItem('haneigame_user_games');
+      const stored = localStorage.getItem('haneigame_user_games_v2');
       let userGames = [];
       if (stored) {
         try {
@@ -1508,15 +1701,20 @@
       saveUserGames(userGames);
 
       loadGames();
-      showToast('haneigame にゲームを投稿しました！');
+      showToast(`haneigameに投稿しました！ 暗証コード: 【${code}】`);
+      
+      // 設定値のコード欄をリセット(次回用)
+      document.getElementById('config-code').value = '';
       switchSection('gallery');
     });
 
     // ================= DOWNLOAD STANDALONE HTML =================
     document.getElementById('btn-download-html').addEventListener('click', () => {
+      const code = document.getElementById('config-code').value.trim() || "000000";
       const gameData = {
         title: document.getElementById('config-title').value,
         creator: document.getElementById('config-creator').value,
+        code: code,
         desc: document.getElementById('config-desc').value,
         config: {
           speed: sSpeed.value,
@@ -1536,7 +1734,7 @@
       }
     });
 
-    // v0.1.0のフル機能を組み込んだスタンドアロンHTML書き出し
+    // v0.2.0の遠距離魔法攻撃機能を含んだスタンドアロンHTML書き出し
     function exportToStandAloneHTML(gameData) {
       const serializedData = JSON.stringify(gameData);
       const safeTitle = escapeHtml(gameData.title);
@@ -1548,7 +1746,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${safeTitle} - haneigame.com (オフライン版)</title>
+  <title>${safeTitle} - haneigame v0.2.0 (オフライン版)</title>
   <style>
     body {
       margin: 0;
@@ -1577,10 +1775,26 @@
       margin-bottom: 8px;
       color: #f43f5e;
     }
+    .meta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
     .creator {
       font-size: 0.85rem;
       color: #a78bfa;
-      margin-bottom: 12px;
+    }
+    .code-badge {
+      background-color: #3b0764;
+      color: #d8b4fe;
+      border: 1px solid #581c87;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-family: monospace;
+      font-weight: bold;
     }
     .desc {
       font-size: 0.9rem;
@@ -1599,14 +1813,23 @@
     .controls {
       margin-top: 16px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
-      gap: 16px;
+      gap: 12px;
       font-size: 0.8rem;
-      color: #64748b;
+      color: #94a3b8;
     }
     .key {
       background-color: #334155;
       color: #f8fafc;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .key-attack {
+      background-color: #581c87;
+      color: #f5f3ff;
+      border: 1px solid #7c3aed;
       padding: 2px 6px;
       border-radius: 4px;
       font-family: monospace;
@@ -1648,7 +1871,10 @@
 <body>
   <div class="container">
     <h1>${safeTitle}</h1>
-    <div class="creator">by ${safeCreator}</div>
+    <div class="meta-row">
+      <div class="creator">by ${safeCreator}</div>
+      <div class="code-badge">CODE: ${gameData.code || '------'}</div>
+    </div>
     <div class="desc">${safeDesc}</div>
     <div style="position: relative; display: inline-block; width: 100%;">
       <canvas id="game" width="800" height="400"></canvas>
@@ -1661,6 +1887,8 @@
     <div class="controls">
       <span><span class="key">←</span> / <span class="key">→</span> 移動</span>
       <span><span class="key">Space</span> / <span class="key">↑</span> ジャンプ</span>
+      <span><span class="key-attack">S</span> 左へ攻撃</span>
+      <span><span class="key-attack">F</span> 右へ攻撃</span>
       <span><span class="key">R</span> リセット</span>
     </div>
     <div class="footer-brand">
@@ -1692,6 +1920,9 @@
         this.playerLevel = 1;
         this.levelUpTimer = 0;
 
+        // 弾丸
+        this.bullets = [];
+
         this.initEntities();
         this.bindEvents();
       }
@@ -1705,6 +1936,7 @@
         this.goals = [];
         this.enemies = [];
         this.player = null;
+        this.bullets = [];
 
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
@@ -1775,6 +2007,8 @@
             this.keys.up = true;
             e.preventDefault();
           }
+          if (e.code === 'KeyS') this.shoot('left');
+          if (e.code === 'KeyF') this.shoot('right');
           if (e.code === 'KeyR') this.restart();
         });
 
@@ -1785,12 +2019,28 @@
         });
       }
 
+      shoot(direction) {
+        if (this.gameOver || this.gameClear) return;
+        const p = this.player;
+        const bulletSpeed = 7;
+        const bulletVx = direction === 'left' ? -bulletSpeed : bulletSpeed;
+        this.bullets.push({
+          x: p.x + p.w / 2 - 6,
+          y: p.y + p.h / 2 - 6,
+          w: 12,
+          h: 12,
+          vx: bulletVx,
+          color: p.costume === 'ninja' ? '#94a3b8' : '#ec4899'
+        });
+      }
+
       restart() {
         this.score = 0;
         this.gameOver = false;
         this.gameClear = false;
         this.playerLevel = 1;
         this.levelUpTimer = 0;
+        this.bullets = [];
         this.initEntities();
         document.getElementById('overlay').classList.add('hidden');
       }
@@ -1865,6 +2115,22 @@
             this.levelUpTimer = 40;
           }
         });
+
+        // 弾丸の更新
+        this.bullets.forEach(b => {
+          b.x += b.vx;
+          this.walls.forEach(w => {
+            if (this.rectOverlap(b, w)) b.destroy = true;
+          });
+          this.enemies.forEach(enemy => {
+            if (this.rectOverlap(b, enemy)) {
+              b.destroy = true;
+              this.enemies = this.enemies.filter(e => e !== enemy);
+              this.score += 200;
+            }
+          });
+        });
+        this.bullets = this.bullets.filter(b => !b.destroy && b.x > 0 && b.x < this.worldWidth);
 
         this.enemies.forEach(enemy => {
           if (enemy.type === 'horizontal') {
@@ -2028,6 +2294,26 @@
           this.ctx.lineTo(g.x + 6, g.y + 20);
           this.ctx.closePath();
           this.ctx.fill();
+        });
+
+        // 弾丸の描画
+        this.bullets.forEach(b => {
+          this.ctx.fillStyle = b.color;
+          if (this.player && this.player.costume === 'ninja') {
+            this.ctx.save();
+            this.ctx.translate(b.x + b.w/2, b.y + b.h/2);
+            this.ctx.fillRect(-b.w/2, -2, b.w, 4);
+            this.ctx.fillRect(-2, -b.h/2, 4, b.h);
+            this.ctx.restore();
+          } else {
+            this.ctx.beginPath();
+            this.ctx.arc(b.x + b.w/2, b.y + b.h/2, b.w/2, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.fillStyle = '#ffffff';
+            this.ctx.beginPath();
+            this.ctx.arc(b.x + b.w/2 - 2, b.y + b.h/2 - 2, 2, 0, Math.PI * 2);
+            this.ctx.fill();
+          }
         });
 
         this.enemies.forEach(e => {
@@ -2231,8 +2517,8 @@
 
       mapData[ROWS - 2][9] = 3; // トゲ
 
-      mapData[ROWS - 4][10] = 'M'; // 新機能の動くブロック
-      mapData[ROWS - 6][15] = 'V'; // 新機能のタテ敵コウモリ
+      mapData[ROWS - 4][10] = 'M'; // 動くブロック
+      mapData[ROWS - 6][15] = 'V'; // タテ敵コウモリ
 
       mapData[10][1] = 'P';
       mapData[10][22] = 4;
