@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>haneigame v0.2.0</title>
+  <title>haneigame v0.2.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -61,7 +61,9 @@
       <button id="nav-gallery" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition flex items-center space-x-2 text-sm font-medium">
         <i data-lucide="play" class="w-4 h-4"></i>
         <span>ゲームを遊ぶ / 投稿一覧</span>
+      
       </button>
+<iframe src="https://commons.wikimedia.org/wiki/File:Soviet_Union_national_anthem_(instrumental),_1977.oga?embedplayer=yes" width="320" height="40" frameborder="0" loading="lazy" allow="autoplay; picture-in-picture" allowfullscreen></iframe>
       <button id="nav-creator" class="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition flex items-center space-x-2 text-sm font-medium">
         <i data-lucide="wrench" class="w-4 h-4"></i>
         <span>ゲームを作る</span>
@@ -75,10 +77,9 @@
       <div class="bg-gradient-to-r from-gray-800 to-gray-850 p-6 rounded-2xl border border-gray-700 flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="space-y-2 max-w-xl">
           <span class="bg-purple-900/50 text-purple-300 border border-purple-700 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider">No Code Game Builder - v0.2.0</span>
-          <h2 class="text-3xl font-extrabold text-white">ついに覚醒！ 遠距離攻撃システム＆6桁の暗号シェア機能搭載！</h2>
+          <h2 class="text-3xl font-extrabold text-white">ついに革命！ソ連国歌再生モード！</h2>
           <p class="text-gray-400 text-sm leading-relaxed">
-            v0.2.0では、プレイヤーに強力な遠距離魔法攻撃を実装！「S」キーで左方向へ攻撃、「F」キーで右方向へ攻撃して邪魔なエネミーを退治できます。
-            さらに、ゲームごとに「6桁の暗証コード（数字）」を自由に設定して、友達に直接シェアできるようになりました！
+            v0.2.1では、ソ連国歌を流すモードを追加しました！
           </p>
         </div>
         <button id="btn-hero-create" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-xl shadow-lg shadow-purple-500/20 font-bold transition transform hover:scale-105 flex items-center space-x-2">
@@ -350,7 +351,7 @@
       <div class="px-6 py-4 bg-purple-900/40 border-b border-purple-950 flex justify-between items-center">
         <h3 class="text-xl font-bold text-yellow-300 flex items-center space-x-2">
           <i data-lucide="sparkles" class="w-5 h-5 text-yellow-400"></i>
-          <span>haneigameの作り方 (v0.2.0)</span>
+          <span>haneigameでの作り方 (v0.2.0から)</span>
         </h3>
         <button id="btn-close-tutorial" class="text-gray-400 hover:text-white transition p-1 bg-gray-800 hover:bg-gray-700 rounded">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -360,7 +361,7 @@
         <div class="space-y-3">
           <h4 class="font-bold text-yellow-300 text-md flex items-center">
             <span class="bg-yellow-500 text-gray-900 rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2 font-bold">✨</span>
-            新機能：プレイヤーの遠距離魔法攻撃
+            v0.2での新機能：プレイヤーの遠距離魔法攻撃
           </h4>
           <p class="text-xs text-gray-300 leading-relaxed pl-7">
             プレイ中に、「S」キーで左方向、「F」キーで右方向に強力な火弾を発射してエネミー（👾や🦇）を倒すことができます！ アスレチック要素だけでなく、本格シューティングアクションのゲームも作れるようになりました！
@@ -369,7 +370,7 @@
         <div class="space-y-3">
           <h4 class="font-bold text-yellow-300 text-md flex items-center">
             <span class="bg-yellow-500 text-gray-900 rounded-full w-5 h-5 flex items-center justify-center text-xs mr-2 font-bold">✨</span>
-            新機能：6桁コードでのシェア
+            v0.2での新機能：6桁コードでのシェア
           </h4>
           <p class="text-xs text-gray-300 leading-relaxed pl-7">
             ゲームを保存・投稿する際、自分だけの「6桁数字コード（重複エラー防止機能付き）」を設定します。他の人がトップページの検索欄にこの6桁を入れると、一瞬であなたのゲームにアクセスしてプレイ可能になります。
@@ -455,7 +456,7 @@
         code: "999999",
         title: "フローティング・シューター",
         creator: "シノビ・マスター",
-        desc: "ニンジャスキンの二段攻撃。空中ブロックを渡り歩きながら、タイミングよく左右へたまを投げ抜け！",
+        desc: "ニンジャスキンの二段攻撃。空中ブロックを渡り歩きながら、タイミングよく左右へ手裏剣を投げ抜け！",
         config: {
           speed: 6.5,
           jump: 12.5,
@@ -1678,8 +1679,8 @@
         id: "user-" + Date.now(),
         code: code,
         title: title,
-        creator: creator || "名無しのクリエイター",
-        desc: desc || "説明はありません。",
+        creator: creator || "クリエイター",
+        desc: desc || "説明はありませんねぇ。",
         config: {
           speed: sSpeed.value,
           jump: sJump.value,
