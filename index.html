@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="9w90RQnUVR_Qj51F-jA9xuYUqF8CBMLSIHVQFKj-IKc" />
-  <title>haneigame - ノーコード2Dアクションゲーム作成＆共有サイト (v0.3.0)</title>
+  <title>haneigame - ノーコード2Dアクションゲーム作成＆共有サイト (v0.3.5)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Firebase Compat SDK v10.14.1 -->
+  <!-- Firebase Compat SDK v10.14.1 (Auth追加) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap');
@@ -36,32 +37,64 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
 
+  <!-- トースト通知 -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-[60] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-sm">
+    <div id="toast-box" class="bg-slate-900 border border-slate-700 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold">
+      <i id="toast-icon" data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+      <span id="toast-text">通知メッセージ</span>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-modal-title" class="text-base font-extrabold text-white">確認</h3>
+      <p id="confirm-modal-msg" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">キャンセル</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">実行する</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ヘッダー -->
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
           <i data-lucide="gamepad-2" class="w-6 h-6 text-white"></i>
         </div>
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">haneigame</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v0.3.0</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v0.3.5</span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">ノーコード2Dアクションゲーム作成＆共有プラットフォーム</p>
+          <p class="text-[11px] text-slate-400 hidden md:block">ノーコード2Dアクションゲーム作成＆共有プラットフォーム</p>
         </div>
       </div>
 
-      <nav class="flex items-center gap-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
-        <button id="nav-editor-btn" onclick="switchTab('editor')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap">
-          <i data-lucide="hammer" class="w-4 h-4"></i>
-          <span>つくる</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <nav class="flex items-center gap-1.5 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+          <button id="nav-editor-btn" onclick="switchTab('editor')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap">
+            <i data-lucide="hammer" class="w-4 h-4"></i>
+            <span>つくる</span>
+          </button>
+          <button id="nav-play-btn" onclick="switchTab('play')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            <span>あそぶ・さがす</span>
+          </button>
+          <button id="nav-profile-btn" onclick="switchTab('profile')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap">
+            <i data-lucide="user-circle-2" class="w-4 h-4"></i>
+            <span>職人プロフィール</span>
+          </button>
+        </nav>
+
+        <!-- ヘッダーログイン状態ボタン -->
+        <button id="header-auth-btn" onclick="onHeaderAuthClick()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition whitespace-nowrap">
+          <span id="header-user-icon">👤</span>
+          <span id="header-user-label">ログイン</span>
         </button>
-        <button id="nav-play-btn" onclick="switchTab('play')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap">
-          <i data-lucide="compass" class="w-4 h-4"></i>
-          <span>あそぶ・さがす</span>
-        </button>
-      </nav>
+      </div>
     </div>
   </header>
 
@@ -144,7 +177,10 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">作成者名 (最大30文字)</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-slate-300">作成者名 (最大30文字)</label>
+                <span id="editor-auth-badge" class="text-[10px] font-bold text-slate-400">ゲスト投稿</span>
+              </div>
               <input id="cfg-creator" type="text" maxlength="30" value="名無しのクリエイター" placeholder="ニックネーム" oninput="validateCreatorNameInput()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
               <p id="creator-warning-msg" class="text-[11px] font-bold text-rose-400 mt-1 hidden">※「haneigame公式」など公式を名乗る名前は使用できません。</p>
             </div>
@@ -276,11 +312,11 @@
               <i data-lucide="search" class="w-5 h-5 text-indigo-400"></i>
               キーワード・タグでさがす
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">タイトル・制作者名・タグの言葉を入力してゲームを絞り込みます</p>
+            <p class="text-xs text-slate-400 mt-0.5">タイトル・職人名・タグの言葉を入力してゲームを絞り込みます</p>
           </div>
           <form onsubmit="event.preventDefault(); applyGameFilter();" class="flex gap-2 pt-1">
             <div class="relative flex-1 min-w-0">
-              <input id="keyword-search-input" type="text" placeholder="タイトル・制作者・タグを入力..." oninput="applyGameFilter()" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              <input id="keyword-search-input" type="text" placeholder="タイトル・職人名・タグを入力..." oninput="applyGameFilter()" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
               <button type="button" onclick="clearKeywordSearch()" id="clear-keyword-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white" title="検索をクリア">
                 <i data-lucide="x-circle" class="w-4 h-4"></i>
               </button>
@@ -295,26 +331,230 @@
         </div>
       </div>
 
-      <!-- みんなのゲーム & デモ一覧 -->
+      <!-- みんなのゲーム & デモ一覧（整理・並び替えバー付き） -->
       <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
-            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
               <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
               投稿されたゲーム・公式デモ
             </h3>
             <span id="games-count-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0件</span>
           </div>
-          <button onclick="loadOnlineGames()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 whitespace-nowrap transition">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>最新を取得</span>
-          </button>
+
+          <!-- 整理方法（並び替え＆フィルタ） -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-400 mr-1 flex items-center gap-1">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-indigo-400"></i>
+              整理:
+            </span>
+            <button type="button" onclick="setGameSortMode('recent')" id="sort-btn-recent" class="sort-mode-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold transition whitespace-nowrap">
+              最近順
+            </button>
+            <button type="button" onclick="setGameSortMode('popular')" id="sort-btn-popular" class="sort-mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap">
+              ★ 人気順
+            </button>
+            <button type="button" onclick="setGameSortMode('oldest')" id="sort-btn-oldest" class="sort-mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap">
+              古い順
+            </button>
+            <button type="button" onclick="toggleStarredOnlyFilter()" id="filter-starred-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1" title="自分が星をつけたゲームだけを表示">
+              <i data-lucide="star" class="w-3.5 h-3.5"></i>
+              <span>お気に入り</span>
+            </button>
+            <button onclick="loadOnlineGames()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 whitespace-nowrap transition" title="最新データを再読み込み">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">更新</span>
+            </button>
+          </div>
         </div>
+
         <div id="games-list-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
 
+    <!-- 職人プロフィール画面（マイページ） -->
+    <section id="tab-profile" class="hidden space-y-6">
+      <!-- 未ログイン時の案内ビュー -->
+      <div id="profile-guest-view" class="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-xl mx-auto text-center space-y-4 shadow-xl">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto">
+          <i data-lucide="user-check" class="w-8 h-8"></i>
+        </div>
+        <div class="space-y-1.5">
+          <h2 class="text-xl font-extrabold text-white">職人プロフィールを作成しよう！</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Googleアカウントまたはメールアドレスでログインすると、あなた専用の職人プロフィールを設定したり、投稿したゲームの一覧管理、お気に入り作品への★スター付けができるようになります。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button onclick="openAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 flex items-center gap-2 transition">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>ログイン / 新規職人登録</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ログイン済みマイプロフィールビュー -->
+      <div id="profile-member-view" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- 左：プロフィール設定フォーム -->
+          <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="id-card" class="w-5 h-5 text-indigo-400"></i>
+                マイ職人プロフィール
+              </h2>
+              <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 text-xs font-bold text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+                ログアウト
+              </button>
+            </div>
+
+            <!-- 実績サマリー -->
+            <div class="grid grid-cols-2 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+              <div class="text-center">
+                <div class="text-[11px] font-bold text-slate-400">投稿したゲーム</div>
+                <div id="my-stat-games" class="text-xl font-black text-white mt-0.5">0<span class="text-xs font-bold text-slate-400 ml-0.5">作品</span></div>
+              </div>
+              <div class="text-center border-l border-slate-800">
+                <div class="text-[11px] font-bold text-slate-400">獲得したスター合計</div>
+                <div id="my-stat-stars" class="text-xl font-black text-amber-400 mt-0.5">★ 0</div>
+              </div>
+            </div>
+
+            <!-- アイコン選択 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">職人アイコン</label>
+              <div id="profile-icon-grid" class="grid grid-cols-8 gap-1.5"></div>
+            </div>
+
+            <!-- 職人名 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">職人名 <span class="text-rose-400">*</span> (1〜30文字)</label>
+              <input id="prof-name-input" type="text" maxlength="30" placeholder="ニックネーム" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              <p class="text-[10px] text-slate-400 mt-1">※「公式」を含む名前は使用できません。保存するとエディタの作成者名にも反映されます。</p>
+            </div>
+
+            <!-- 自己紹介 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">自己紹介・ひとこと (最大160文字)</label>
+              <textarea id="prof-bio-input" rows="3" maxlength="160" placeholder="得意なステージのジャンルやアピールを書こう！" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+            </div>
+
+            <div class="text-[11px] text-slate-500 truncate">
+              ログインID: <span id="prof-email-label" class="text-slate-400 font-mono"></span>
+            </div>
+
+            <button id="save-profile-btn" onclick="saveMyProfile()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>プロフィールを保存</span>
+            </button>
+          </div>
+
+          <!-- 右：自分が投稿したゲーム一覧 -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="folder-kanban" class="w-5 h-5 text-emerald-400"></i>
+                あなたが投稿したゲーム一覧
+              </h3>
+              <button onclick="switchTab('editor')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                + 新しくつくる
+              </button>
+            </div>
+
+            <div id="my-games-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
+
+  <!-- ログイン / 新規登録モーダル -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400"></i>
+          職人アカウント ログイン・登録
+        </h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Googleログイン -->
+      <button type="button" onclick="loginWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm shadow flex items-center justify-center gap-2.5 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        <span>Googleアカウントで続ける</span>
+      </button>
+
+      <div class="relative flex py-1 items-center">
+        <div class="flex-grow border-t border-slate-800"></div>
+        <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-500">または メールアドレスとパスワード</span>
+        <div class="flex-grow border-t border-slate-800"></div>
+      </div>
+
+      <!-- モード切替タブ -->
+      <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">ログイン</button>
+        <button type="button" id="auth-tab-signup" onclick="switchAuthMode('signup')" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">新規職人登録</button>
+      </div>
+
+      <form onsubmit="submitEmailAuth(event)" class="space-y-3">
+        <div id="auth-signup-name-box" class="hidden">
+          <label class="block text-xs font-bold text-slate-300 mb-1">職人名（ニックネーム・30文字以内）</label>
+          <input id="auth-name-input" type="text" maxlength="30" placeholder="例: アクション職人" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">メールアドレス</label>
+          <input id="auth-email-input" type="email" required placeholder="example@email.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">パスワード（6文字以上）</label>
+          <input id="auth-pass-input" type="password" required minlength="6" placeholder="••••••" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <p id="auth-error-msg" class="text-xs font-bold text-rose-400 hidden"></p>
+
+        <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg transition">
+          ログインする
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 他の職人のプロフィール閲覧モーダル -->
+  <div id="creator-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div id="cm-icon" class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-3xl shrink-0">🛠️</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="cm-name" class="text-lg font-extrabold text-white truncate">職人名</h3>
+              <span id="cm-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">認証職人</span>
+            </div>
+            <p id="cm-bio" class="text-xs text-slate-300 mt-1 break-words">自己紹介</p>
+            <div class="flex items-center gap-4 mt-2 text-xs font-bold text-slate-400">
+              <span>投稿作品: <strong id="cm-count" class="text-white">0</strong>件</span>
+              <span>獲得スター: <strong id="cm-stars" class="text-amber-400">★ 0</strong></span>
+            </div>
+          </div>
+        </div>
+        <button onclick="closeCreatorModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-extrabold text-slate-400 mb-2.5">この職人の投稿ゲーム</h4>
+        <div id="cm-games-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[55vh] overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- プレイモーダル -->
   <div id="play-modal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
@@ -322,11 +562,16 @@
       <!-- モーダルヘッダー -->
       <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <h3 id="play-title" class="text-base sm:text-lg font-extrabold text-white truncate">ゲームタイトル</h3>
             <span id="play-code-badge" class="hidden text-xs font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 tracking-widest">------</span>
+            <!-- プレイ画面内スターボタン -->
+            <button id="play-star-btn" type="button" onclick="togglePlayModalStar()" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-slate-300 transition" title="このゲームに星をつける">
+              <i id="play-star-icon" data-lucide="star" class="w-3.5 h-3.5"></i>
+              <span id="play-star-count">0</span>
+            </button>
           </div>
-          <p id="play-creator" class="text-xs text-slate-400 truncate">作成者</p>
+          <button id="play-creator-btn" type="button" onclick="openCreatorFromPlayModal()" class="text-xs text-slate-400 hover:text-indigo-300 truncate text-left underline decoration-slate-600 underline-offset-2 mt-0.5">作成者</button>
         </div>
 
         <!-- BGM音量＆ミュートコントロール -->
@@ -428,8 +673,12 @@
 
       <div id="publish-confirm-view" class="space-y-4">
         <p class="text-xs text-slate-300 leading-relaxed">
-          現在のマップと設定をオンラインに公開します。重複しない<strong>6桁の英数字コード</strong>が自動発行され、誰でも遊べるようになります。（公開後の編集・削除はできません）
+          現在のマップと設定をオンラインに公開します。重複しない<strong>6桁の英数字コード</strong>が自動発行され、誰でも遊べるようになります。
         </p>
+        <div id="pub-guest-hint" class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+          <span>未ログインのためゲスト投稿になります。ログインすると職人プロフィールに作品が紐づきます！</span>
+          <button type="button" onclick="closePublishModal(); openAuthModal('login');" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold whitespace-nowrap shrink-0">ログイン</button>
+        </div>
         <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 text-xs space-y-1.5">
           <div><span class="text-slate-400">タイトル:</span> <span id="pub-preview-title" class="font-bold text-white"></span></div>
           <div><span class="text-slate-400">作成者:</span> <span id="pub-preview-creator" class="font-bold text-slate-200"></span></div>
@@ -2082,7 +2331,7 @@
   <!-- プラットフォームアプリケーションスクリプト -->
   <script>
     // ---------------------------------------------------------
-    // Firebase 初期化（指定のConfigをそのまま保持）
+    // Firebase 初期化（Auth & Firestore）
     // ---------------------------------------------------------
     const firebaseConfig = {
       apiKey: "AIzaSyB9y7NsuQqwMgoeByxpacfQRmhSMGQEuAE",
@@ -2095,13 +2344,75 @@
     };
 
     let db = null;
+    let auth = null;
     try {
       if (typeof firebase !== 'undefined') {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
+        auth = firebase.auth();
       }
     } catch (e) {
       console.warn("Firebase init fallback:", e);
+    }
+
+    // ---------------------------------------------------------
+    // トースト＆カスタム確認モーダル（alert/confirmの代替）
+    // ---------------------------------------------------------
+    let toastTimeout = null;
+    function showToast(message, type = 'info') {
+      const wrap = document.getElementById('toast-notification');
+      const box = document.getElementById('toast-box');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-text');
+
+      text.textContent = message;
+      box.className = 'bg-slate-900 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold border ';
+
+      if (type === 'success') {
+        box.className += 'border-emerald-500/60 text-emerald-200';
+        icon.setAttribute('data-lucide', 'check-circle-2');
+        icon.className = 'w-4 h-4 text-emerald-400 shrink-0';
+      } else if (type === 'error') {
+        box.className += 'border-rose-500/60 text-rose-200';
+        icon.setAttribute('data-lucide', 'alert-circle');
+        icon.className = 'w-4 h-4 text-rose-400 shrink-0';
+      } else if (type === 'star') {
+        box.className += 'border-amber-500/60 text-amber-200';
+        icon.setAttribute('data-lucide', 'star');
+        icon.className = 'w-4 h-4 text-amber-400 fill-amber-400 shrink-0';
+      } else {
+        box.className += 'border-indigo-500/50 text-slate-100';
+        icon.setAttribute('data-lucide', 'info');
+        icon.className = 'w-4 h-4 text-indigo-400 shrink-0';
+      }
+
+      lucide.createIcons();
+      wrap.classList.remove('translate-y-24', 'opacity-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        wrap.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    function openConfirmModal(title, message, onConfirm, okLabel = '実行する', isDanger = false) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      okBtn.textContent = okLabel;
+      okBtn.className = isDanger
+        ? 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition'
+        : 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition';
+
+      const close = () => modal.classList.add('hidden');
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        close();
+        if (onConfirm) onConfirm();
+      };
+      modal.classList.remove('hidden');
     }
 
     // ---------------------------------------------------------
@@ -2134,8 +2445,11 @@
         code: "222222",
         title: "はじめての大冒険",
         creator: "haneigame公式",
+        creatorId: "official",
         desc: "ジャンプ台(1.5倍)や動く床、踏みつけ＆攻撃(S/F)の基本を体験できる入門ステージ！",
         tags: ["アクション", "初見歓迎", "かんたん"],
+        stars: 12,
+        createdAt: 1700000003,
         map: SAMPLE_MAP_STR,
         config: { costume: "runner", theme: "dayout", bgm: "adventure" }
       },
@@ -2143,8 +2457,11 @@
         code: "999999",
         title: "忍者の試練城",
         creator: "haneigame公式",
+        creatorId: "official",
         desc: "回転手裏剣(S/F)や踏みつけで敵を倒しながら炎の城を攻略せよ！",
         tags: ["忍者", "むずかしい", "バトル"],
+        stars: 18,
+        createdAt: 1700000002,
         map: [
           "000000000000000000000004",
           "000000000000000000000111",
@@ -2165,8 +2482,11 @@
         code: "777777",
         title: "赤い星の行進",
         creator: "haneigame公式",
+        creatorId: "official",
         desc: "ソビエト連邦国旗の背景と重厚なBGMで宇宙飛行士が駆ける！",
         tags: ["宇宙", "アスレチック", "ネタ"],
+        stars: 15,
+        createdAt: 1700000001,
         map: [
           "000000000000000000000000",
           "000000000000000000000004",
@@ -2186,7 +2506,7 @@
     };
 
     // ---------------------------------------------------------
-    // エディタ状態管理（作成時はステージが空＋下の地面の状態）
+    // 状態管理（エディタ・認証・職人プロフィール・スター・整理）
     // ---------------------------------------------------------
     let editorGrid = createEmptyStageGrid();
     let selectedTile = '1';
@@ -2205,6 +2525,17 @@
     let activeGameSourceData = null;
     let cachedGamesList = [];
 
+    // v0.3.5 追加状態
+    let currentUser = null;
+    let currentUserProfile = null; // { name, bio, icon }
+    let myStarredCodes = new Set(); // ログインユーザーが星をつけたゲームコード集合
+    let usersCache = new Map(); // uid -> { name, bio, icon }
+    let currentSortMode = 'recent'; // 'recent' | 'popular' | 'oldest'
+    let filterStarredOnly = false;
+    let authModalMode = 'login'; // 'login' | 'signup'
+    let selectedProfileIcon = '🛠️';
+
+    const PROFILE_ICONS = ['🛠️', '🎮', '👑', '🔥', '👾', '🚀', '⭐', '🐱', '🥷', '⚡', '💎', '🍀', '🎯', '🏆', '🎨', '🦊'];
     const MAX_TAGS = 5;
     const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     const CODE_REGEX = /^[A-Z0-9]{6}$/;
@@ -2228,6 +2559,14 @@
       return [];
     }
 
+    function getTimestampMillis(ts) {
+      if (!ts) return 0;
+      if (typeof ts === 'number') return ts;
+      if (typeof ts.toMillis === 'function') return ts.toMillis();
+      if (ts.seconds) return ts.seconds * 1000;
+      return 0;
+    }
+
     // 「haneigame公式」などの公式名を禁止するチェック
     function isForbiddenCreatorName(name) {
       const normalized = String(name || '')
@@ -2237,7 +2576,8 @@
       return (
         normalized.includes('haneigame公式') ||
         normalized.includes('haneigameofficial') ||
-        normalized === '公式'
+        normalized === '公式' ||
+        normalized.includes('公式')
       );
     }
 
@@ -2248,6 +2588,634 @@
         warnEl.classList.remove('hidden');
       } else {
         warnEl.classList.add('hidden');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Firebase Auth & 職人プロフィール機能
+    // ---------------------------------------------------------
+    function initAuthObserver() {
+      initProfileIconSelector();
+      if (!auth) return;
+
+      auth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        if (user) {
+          await loadOrCreateMyProfile(user);
+          await syncMyStarredGames();
+        } else {
+          currentUserProfile = null;
+          myStarredCodes.clear();
+        }
+        updateAuthUI();
+        applyGameFilter();
+      });
+    }
+
+    function initProfileIconSelector() {
+      const grid = document.getElementById('profile-icon-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      PROFILE_ICONS.forEach(ic => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = ic;
+        btn.dataset.icon = ic;
+        btn.className = 'prof-icon-opt text-xl py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:border-indigo-400 transition';
+        btn.onclick = () => selectProfileIcon(ic);
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectProfileIcon(icon) {
+      selectedProfileIcon = icon;
+      document.querySelectorAll('.prof-icon-opt').forEach(btn => {
+        if (btn.dataset.icon === icon) {
+          btn.className = 'prof-icon-opt text-xl py-1.5 rounded-xl border-2 border-indigo-500 bg-indigo-500/20 transition';
+        } else {
+          btn.className = 'prof-icon-opt text-xl py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:border-slate-500 transition';
+        }
+      });
+    }
+
+    async function loadOrCreateMyProfile(user) {
+      if (!db || !user) return;
+      try {
+        const docRef = db.collection('users').doc(user.uid);
+        const snap = await docRef.get();
+        if (snap.exists) {
+          currentUserProfile = snap.data();
+        } else {
+          // 初回ログイン時は自動作成
+          let defaultName = (user.displayName || (user.email ? user.email.split('@')[0] : '新人職人'))
+            .replace(/公式/g, '')
+            .trim()
+            .slice(0, 30);
+          if (!defaultName) defaultName = '新人職人';
+
+          const initProfile = {
+            name: defaultName,
+            bio: 'よろしくお願いします！',
+            icon: '🛠️',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          await docRef.set(initProfile);
+          currentUserProfile = initProfile;
+        }
+        usersCache.set(user.uid, currentUserProfile);
+      } catch (e) {
+        console.warn('プロフィール取得エラー:', e);
+        currentUserProfile = {
+          name: (user.displayName || '職人').replace(/公式/g, '').slice(0, 30) || '職人',
+          bio: '',
+          icon: '🛠️'
+        };
+      }
+    }
+
+    function updateAuthUI() {
+      const iconEl = document.getElementById('header-user-icon');
+      const labelEl = document.getElementById('header-user-label');
+      const editorBadge = document.getElementById('editor-auth-badge');
+      const guestView = document.getElementById('profile-guest-view');
+      const memberView = document.getElementById('profile-member-view');
+
+      if (currentUser && currentUserProfile) {
+        iconEl.textContent = currentUserProfile.icon || '🛠️';
+        labelEl.textContent = currentUserProfile.name || '職人';
+
+        editorBadge.textContent = `職人: ${currentUserProfile.name}`;
+        editorBadge.className = 'text-[10px] font-bold text-emerald-400';
+
+        // エディタの作成者名がデフォルトのままなら自動で職人名にセット
+        const creatorInput = document.getElementById('cfg-creator');
+        if (creatorInput && (creatorInput.value === '名無しのクリエイター' || !creatorInput.value.trim())) {
+          creatorInput.value = currentUserProfile.name;
+          validateCreatorNameInput();
+        }
+
+        guestView.classList.add('hidden');
+        memberView.classList.remove('hidden');
+
+        document.getElementById('prof-name-input').value = currentUserProfile.name || '';
+        document.getElementById('prof-bio-input').value = currentUserProfile.bio || '';
+        document.getElementById('prof-email-label').textContent = currentUser.email || 'Googleアカウント連携';
+        selectProfileIcon(currentUserProfile.icon || '🛠️');
+        renderMyProfileGames();
+      } else {
+        iconEl.textContent = '👤';
+        labelEl.textContent = 'ログイン';
+
+        editorBadge.textContent = 'ゲスト投稿';
+        editorBadge.className = 'text-[10px] font-bold text-slate-400';
+
+        guestView.classList.remove('hidden');
+        memberView.classList.add('hidden');
+      }
+    }
+
+    function onHeaderAuthClick() {
+      if (currentUser) {
+        switchTab('profile');
+      } else {
+        openAuthModal('login');
+      }
+    }
+
+    function openAuthModal(mode = 'login') {
+      switchAuthMode(mode);
+      document.getElementById('auth-error-msg').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function switchAuthMode(mode) {
+      authModalMode = mode;
+      const loginTab = document.getElementById('auth-tab-login');
+      const signupTab = document.getElementById('auth-tab-signup');
+      const nameBox = document.getElementById('auth-signup-name-box');
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      if (mode === 'signup') {
+        signupTab.className = 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
+        loginTab.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        nameBox.classList.remove('hidden');
+        submitBtn.textContent = '職人アカウントを登録する';
+      } else {
+        loginTab.className = 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
+        signupTab.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        nameBox.classList.add('hidden');
+        submitBtn.textContent = 'ログインする';
+      }
+    }
+
+    async function loginWithGoogle() {
+      if (!auth) {
+        showToast('Firebase認証が初期化されていません', 'error');
+        return;
+      }
+      const errEl = document.getElementById('auth-error-msg');
+      errEl.classList.add('hidden');
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+        closeAuthModal();
+        showToast('Googleアカウントでログインしました！', 'success');
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = `ログイン失敗: ${err.message}`;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function submitEmailAuth(e) {
+      e.preventDefault();
+      if (!auth) return;
+
+      const email = document.getElementById('auth-email-input').value.trim();
+      const password = document.getElementById('auth-pass-input').value;
+      const rawName = document.getElementById('auth-name-input').value.trim();
+      const errEl = document.getElementById('auth-error-msg');
+      const btn = document.getElementById('auth-submit-btn');
+      errEl.classList.add('hidden');
+
+      if (authModalMode === 'signup') {
+        if (!rawName) {
+          errEl.textContent = '職人名を入力してください。';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (isForbiddenCreatorName(rawName)) {
+          errEl.textContent = '「公式」を含む名前は使用できません。';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      try {
+        if (authModalMode === 'signup') {
+          const cred = await auth.createUserWithEmailAndPassword(email, password);
+          const initProf = {
+            name: rawName.slice(0, 30),
+            bio: 'よろしくお願いします！',
+            icon: '🛠️',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (db) {
+            await db.collection('users').doc(cred.user.uid).set(initProf);
+          }
+          currentUserProfile = initProf;
+          closeAuthModal();
+          showToast(`ようこそ、${initProf.name}さん！職人登録が完了しました`, 'success');
+        } else {
+          await auth.signInWithEmailAndPassword(email, password);
+          closeAuthModal();
+          showToast('ログインしました！', 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        let msg = err.message;
+        if (err.code === 'auth/email-already-in-use') msg = 'このメールアドレスは既に登録されています。';
+        else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') msg = 'メールアドレスまたはパスワードが正しくありません。';
+        else if (err.code === 'auth/weak-password') msg = 'パスワードは6文字以上で設定してください。';
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    async function handleLogout() {
+      if (!auth) return;
+      await auth.signOut();
+      filterStarredOnly = false;
+      updateSortAndFilterButtons();
+      showToast('ログアウトしました', 'info');
+    }
+
+    async function saveMyProfile() {
+      if (!currentUser || !db) return;
+      const name = document.getElementById('prof-name-input').value.trim();
+      const bio = document.getElementById('prof-bio-input').value.trim();
+
+      if (!name || name.length > 30) {
+        showToast('職人名を1〜30文字で入力してください', 'error');
+        return;
+      }
+      if (isForbiddenCreatorName(name)) {
+        showToast('「公式」を含む名前は使用できません', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('save-profile-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      try {
+        const updated = {
+          name: name.slice(0, 30),
+          bio: bio.slice(0, 160),
+          icon: selectedProfileIcon || '🛠️',
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        await db.collection('users').doc(currentUser.uid).set(updated, { merge: true });
+        currentUserProfile = updated;
+        usersCache.set(currentUser.uid, updated);
+
+        // エディタの作成者名欄も同期
+        document.getElementById('cfg-creator').value = updated.name;
+        validateCreatorNameInput();
+
+        updateAuthUI();
+        showToast('職人プロフィールを保存しました！', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(`保存エラー: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    async function renderMyProfileGames() {
+      const grid = document.getElementById('my-games-grid');
+      if (!grid || !currentUser) return;
+
+      // 最新一覧が未ロードなら取得
+      if (cachedGamesList.length === 0) {
+        await loadOnlineGames();
+      }
+
+      const myGames = cachedGamesList.filter(g => g.creatorId === currentUser.uid);
+      const totalStars = myGames.reduce((sum, g) => sum + (Number(g.stars) || 0), 0);
+
+      document.getElementById('my-stat-games').innerHTML = `${myGames.length}<span class="text-xs font-bold text-slate-400 ml-0.5">作品</span>`;
+      document.getElementById('my-stat-stars').textContent = `★ ${totalStars}`;
+
+      grid.innerHTML = '';
+      if (myGames.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-300">まだ投稿したゲームがありません。</p>
+            <p class="text-xs text-slate-400">「つくる」タブからステージを作って公開してみよう！</p>
+          </div>
+        `;
+        return;
+      }
+
+      myGames.forEach(g => {
+        const card = createGameCardElement(g, { showDeleteButton: true });
+        grid.appendChild(card);
+      });
+    }
+
+    async function deleteMyGame(code, title) {
+      if (!currentUser || !db) return;
+      openConfirmModal(
+        'ゲームの削除確認',
+        `「${title}」(コード: ${code}) をオンラインから削除しますか？この操作は取り消せません。`,
+        async () => {
+          try {
+            await db.collection('games').doc(code).delete();
+            cachedGamesList = cachedGamesList.filter(g => g.code !== code);
+            showToast(`「${title}」を削除しました`, 'info');
+            renderMyProfileGames();
+            applyGameFilter();
+          } catch (err) {
+            console.error(err);
+            showToast('削除に失敗しました（ルール設定を確認してください）', 'error');
+          }
+        },
+        '削除する',
+        true
+      );
+    }
+
+    // 他の職人のプロフィール閲覧モーダル
+    async function openCreatorProfileModal(creatorId, fallbackCreatorName) {
+      const modal = document.getElementById('creator-modal');
+      const iconEl = document.getElementById('cm-icon');
+      const nameEl = document.getElementById('cm-name');
+      const badgeEl = document.getElementById('cm-badge');
+      const bioEl = document.getElementById('cm-bio');
+      const gridEl = document.getElementById('cm-games-grid');
+
+      let profile = null;
+      if (creatorId && creatorId !== 'official') {
+        if (usersCache.has(creatorId)) {
+          profile = usersCache.get(creatorId);
+        } else if (db) {
+          try {
+            const snap = await db.collection('users').doc(creatorId).get();
+            if (snap.exists) {
+              profile = snap.data();
+              usersCache.set(creatorId, profile);
+            }
+          } catch (e) {}
+        }
+      }
+
+      let creatorGames = [];
+      if (creatorId && creatorId !== 'official') {
+        creatorGames = cachedGamesList.filter(g => g.creatorId === creatorId);
+      } else {
+        creatorGames = cachedGamesList.filter(g => (g.creator || '') === fallbackCreatorName);
+      }
+
+      const totalStars = creatorGames.reduce((sum, g) => sum + (Number(g.stars) || 0), 0);
+
+      if (creatorId === 'official' || fallbackCreatorName === 'haneigame公式') {
+        iconEl.textContent = '👑';
+        nameEl.textContent = 'haneigame公式';
+        badgeEl.textContent = '公式アカウント';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        bioEl.textContent = 'haneigameの公式デモステージ集です。改造ベースとしても自由に使えます！';
+      } else if (profile) {
+        iconEl.textContent = profile.icon || '🛠️';
+        nameEl.textContent = profile.name || fallbackCreatorName || '職人';
+        badgeEl.textContent = '認証職人';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+        bioEl.textContent = profile.bio || 'よろしくお願いします！';
+      } else {
+        iconEl.textContent = '🎮';
+        nameEl.textContent = fallbackCreatorName || '名無しのクリエイター';
+        badgeEl.textContent = 'ゲスト投稿';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+        bioEl.textContent = 'ゲストとして投稿された作品一覧です。';
+      }
+
+      document.getElementById('cm-count').textContent = creatorGames.length;
+      document.getElementById('cm-stars').textContent = `★ ${totalStars}`;
+
+      gridEl.innerHTML = '';
+      if (creatorGames.length === 0) {
+        gridEl.innerHTML = '<p class="text-xs text-slate-400 col-span-full py-4 text-center">投稿ゲームが見つかりませんでした。</p>';
+      } else {
+        creatorGames.forEach(g => {
+          const card = createGameCardElement(g, {
+            onAfterPlay: () => closeCreatorModal(),
+            onAfterRemix: () => closeCreatorModal()
+          });
+          gridEl.appendChild(card);
+        });
+      }
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeCreatorModal() {
+      document.getElementById('creator-modal').classList.add('hidden');
+    }
+
+    function openCreatorFromPlayModal() {
+      if (!activeGameSourceData) return;
+      const cid = activeGameSourceData.creatorId || null;
+      const cname = activeGameSourceData.creator || '匿名';
+      closePlayModal();
+      openCreatorProfileModal(cid, cname);
+    }
+
+    // ---------------------------------------------------------
+    // 星（スター）を付ける機能
+    // ---------------------------------------------------------
+    async function syncMyStarredGames() {
+      myStarredCodes.clear();
+      if (!currentUser || !db) return;
+
+      // 現在キャッシュされている全ゲームに対して自分が星をつけているか並列確認
+      const checks = cachedGamesList.map(async (g) => {
+        try {
+          const starSnap = await db.collection('games').doc(g.code).collection('starredBy').doc(currentUser.uid).get();
+          if (starSnap.exists) {
+            myStarredCodes.add(g.code);
+          }
+        } catch (e) {}
+      });
+      await Promise.all(checks);
+    }
+
+    async function toggleGameStar(code) {
+      if (!currentUser) {
+        showToast('星をつけるにはログインが必要です！', 'info');
+        openAuthModal('login');
+        return;
+      }
+      if (!db) return;
+
+      const targetGame = cachedGamesList.find(g => g.code === code) || BUILTIN_DEMOS[code];
+      if (!targetGame) return;
+
+      const wasStarred = myStarredCodes.has(code);
+      const prevStars = Number(targetGame.stars) || 0;
+      const optimisticStars = wasStarred ? Math.max(0, prevStars - 1) : prevStars + 1;
+
+      // 楽観的UI更新（即座に反映）
+      if (wasStarred) myStarredCodes.delete(code);
+      else myStarredCodes.add(code);
+      targetGame.stars = optimisticStars;
+      updateStarDisplaysForCode(code, optimisticStars, !wasStarred);
+
+      try {
+        const gameRef = db.collection('games').doc(code);
+        const starRef = gameRef.collection('starredBy').doc(currentUser.uid);
+
+        const result = await db.runTransaction(async (tx) => {
+          const gameSnap = await tx.get(gameRef);
+          const starSnap = await tx.get(starRef);
+
+          // 公式デモがまだFirestoreに保存されていない場合の初回初期化
+          if (!gameSnap.exists) {
+            if (BUILTIN_DEMOS[code]) {
+              const demo = BUILTIN_DEMOS[code];
+              const initStars = (Number(demo.stars) || 0) + 1;
+              tx.set(gameRef, {
+                title: demo.title,
+                creator: demo.creator,
+                creatorId: 'official',
+                desc: demo.desc,
+                tags: demo.tags || [],
+                map: demo.map,
+                config: demo.config,
+                stars: initStars,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+              tx.set(starRef, { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+              return { starred: true, stars: initStars };
+            }
+            throw new Error('ゲームが見つかりません');
+          }
+
+          const currentStars = Number(gameSnap.data().stars) || 0;
+          if (starSnap.exists) {
+            const nextStars = Math.max(0, currentStars - 1);
+            tx.delete(starRef);
+            tx.update(gameRef, { stars: nextStars });
+            return { starred: false, stars: nextStars };
+          } else {
+            const nextStars = currentStars + 1;
+            tx.set(starRef, { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            tx.update(gameRef, { stars: nextStars });
+            return { starred: true, stars: nextStars };
+          }
+        });
+
+        targetGame.stars = result.stars;
+        if (result.starred) {
+          myStarredCodes.add(code);
+          showToast(`「${targetGame.title}」に星をつけました！`, 'star');
+        } else {
+          myStarredCodes.delete(code);
+        }
+        updateStarDisplaysForCode(code, result.stars, result.starred);
+
+        if (currentSortMode === 'popular' || filterStarredOnly) {
+          applyGameFilter();
+        }
+      } catch (err) {
+        console.error('スター更新エラー:', err);
+        // ロールバック
+        if (wasStarred) myStarredCodes.add(code);
+        else myStarredCodes.delete(code);
+        targetGame.stars = prevStars;
+        updateStarDisplaysForCode(code, prevStars, wasStarred);
+        showToast('星の更新に失敗しました（Firestoreルールをご確認ください）', 'error');
+      }
+    }
+
+    function updateStarDisplaysForCode(code, count, isStarred) {
+      // 一覧カードの星ボタンを同期
+      document.querySelectorAll(`.star-btn-${code}`).forEach(btn => {
+        btn.className = `star-btn-${code} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold border transition ${
+          isStarred
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+            : 'bg-slate-800/90 hover:bg-slate-700 text-slate-300 border-slate-700'
+        }`;
+        const countSpan = btn.querySelector('.star-count-num');
+        if (countSpan) countSpan.textContent = count;
+        const svg = btn.querySelector('svg');
+        if (svg) {
+          if (isStarred) svg.classList.add('fill-amber-400', 'text-amber-400');
+          else svg.classList.remove('fill-amber-400', 'text-amber-400');
+        }
+      });
+
+      // プレイモーダル内の星ボタンも同期
+      if (activeGameSourceData && activeGameSourceData.code === code) {
+        activeGameSourceData.stars = count;
+        syncPlayModalStarUI(code, count);
+      }
+    }
+
+    function syncPlayModalStarUI(code, count) {
+      const btn = document.getElementById('play-star-btn');
+      const countEl = document.getElementById('play-star-count');
+      if (!code) {
+        btn.classList.add('hidden');
+        return;
+      }
+      const isStarred = myStarredCodes.has(code);
+      btn.classList.remove('hidden');
+      countEl.textContent = count;
+      btn.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border transition ${
+        isStarred
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+      }`;
+      btn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}"></i><span id="play-star-count">${count}</span>`;
+      lucide.createIcons();
+    }
+
+    function togglePlayModalStar() {
+      if (activeGameSourceData && activeGameSourceData.code) {
+        toggleGameStar(activeGameSourceData.code);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // ゲーム整理（並び替え：最近順・人気順・古い順・お気に入り）
+    // ---------------------------------------------------------
+    function setGameSortMode(mode) {
+      currentSortMode = mode;
+      updateSortAndFilterButtons();
+      applyGameFilter();
+    }
+
+    function toggleStarredOnlyFilter() {
+      if (!currentUser && !filterStarredOnly) {
+        showToast('お気に入り絞り込みにはログインが必要です', 'info');
+        openAuthModal('login');
+        return;
+      }
+      filterStarredOnly = !filterStarredOnly;
+      updateSortAndFilterButtons();
+      applyGameFilter();
+    }
+
+    function updateSortAndFilterButtons() {
+      ['recent', 'popular', 'oldest'].forEach(m => {
+        const btn = document.getElementById(`sort-btn-${m}`);
+        if (!btn) return;
+        if (currentSortMode === m) {
+          btn.className = 'sort-mode-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold transition whitespace-nowrap';
+        } else {
+          btn.className = 'sort-mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap';
+        }
+      });
+
+      const favBtn = document.getElementById('filter-starred-btn');
+      if (favBtn) {
+        favBtn.className = filterStarredOnly
+          ? 'px-2.5 py-1.5 rounded-lg bg-amber-500/25 text-amber-300 border border-amber-500/60 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'
+          : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1';
       }
     }
 
@@ -2268,7 +3236,7 @@
       if (!clean) return;
       if (editorTags.includes(clean)) return;
       if (editorTags.length >= MAX_TAGS) {
-        alert(`タグは最大${MAX_TAGS}個まで設定できます。`);
+        showToast(`タグは最大${MAX_TAGS}個まで設定できます`, 'error');
         return;
       }
       editorTags.push(clean);
@@ -2302,24 +3270,41 @@
     function switchTab(tab) {
       const edSec = document.getElementById('tab-editor');
       const plSec = document.getElementById('tab-play');
+      const prSec = document.getElementById('tab-profile');
+
       const edBtn = document.getElementById('nav-editor-btn');
       const plBtn = document.getElementById('nav-play-btn');
+      const prBtn = document.getElementById('nav-profile-btn');
+
+      const activeCls = "flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap";
+      const inactiveCls = "flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap";
+
+      edSec.classList.add('hidden');
+      plSec.classList.add('hidden');
+      prSec.classList.add('hidden');
+
+      edBtn.className = inactiveCls;
+      plBtn.className = inactiveCls;
+      prBtn.className = inactiveCls;
 
       if (tab === 'editor') {
         edSec.classList.remove('hidden');
-        plSec.classList.add('hidden');
-        edBtn.className = "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap";
-        plBtn.className = "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap";
+        edBtn.className = activeCls;
         startEditorAnimation();
-      } else {
-        edSec.classList.add('hidden');
+      } else if (tab === 'play') {
         plSec.classList.remove('hidden');
-        plBtn.className = "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap";
-        edBtn.className = "flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap";
+        plBtn.className = activeCls;
         stopEditorAnimation();
         stopPreviewBgm();
         loadOnlineGames();
+      } else if (tab === 'profile') {
+        prSec.classList.remove('hidden');
+        prBtn.className = activeCls;
+        stopEditorAnimation();
+        stopPreviewBgm();
+        if (currentUser) renderMyProfileGames();
       }
+      lucide.createIcons();
     }
 
     // ---------------------------------------------------------
@@ -2547,15 +3532,30 @@
     }
 
     function resetEditorToTemplate() {
-      if (!confirm('現在のマップにサンプルステージを読み込みますか？')) return;
-      editorGrid = parseMapString(SAMPLE_MAP_STR);
-      renderEditorCanvas();
+      openConfirmModal(
+        'サンプル読み込み',
+        '現在のマップを上書きしてサンプルステージを読み込みますか？',
+        () => {
+          editorGrid = parseMapString(SAMPLE_MAP_STR);
+          renderEditorCanvas();
+          showToast('サンプルステージを読み込みました', 'info');
+        },
+        '読み込む'
+      );
     }
 
     function clearEditorMap() {
-      if (!confirm('マップをすべて消去しますか？')) return;
-      editorGrid = createEmptyStageGrid();
-      renderEditorCanvas();
+      openConfirmModal(
+        'マップ全消去',
+        '配置したブロックをすべて消去して初期状態に戻しますか？',
+        () => {
+          editorGrid = createEmptyStageGrid();
+          renderEditorCanvas();
+          showToast('マップを全消去しました', 'info');
+        },
+        '全消去する',
+        true
+      );
     }
 
     function getCurrentEditorGameData() {
@@ -2565,6 +3565,7 @@
       return {
         title: title.slice(0, 40),
         creator: creator.slice(0, 30),
+        creatorId: currentUser ? currentUser.uid : null,
         desc: desc.slice(0, 200),
         tags: [...editorTags],
         map: serializeMapGrid(editorGrid),
@@ -2579,9 +3580,13 @@
     function loadGameIntoEditor(gameData) {
       document.getElementById('cfg-title').value = (gameData.title || '').slice(0, 40);
       const incomingCreator = gameData.creator || '';
-      document.getElementById('cfg-creator').value = isForbiddenCreatorName(incomingCreator)
-        ? '名無しのクリエイター'
-        : incomingCreator.slice(0, 30);
+      if (currentUser && currentUserProfile) {
+        document.getElementById('cfg-creator').value = currentUserProfile.name;
+      } else {
+        document.getElementById('cfg-creator').value = isForbiddenCreatorName(incomingCreator)
+          ? '名無しのクリエイター'
+          : incomingCreator.slice(0, 30);
+      }
       validateCreatorNameInput();
       document.getElementById('cfg-desc').value = (gameData.desc || '').slice(0, 200);
 
@@ -2597,6 +3602,7 @@
 
       editorGrid = parseMapString(gameData.map);
       switchTab('editor');
+      showToast('エディタにステージを読み込みました！', 'success');
     }
 
     // ---------------------------------------------------------
@@ -2612,14 +3618,16 @@
     function openPlayModal(gameData, code = null) {
       activeGameSourceData = { ...gameData, code };
       document.getElementById('play-title').textContent = gameData.title || '無題のゲーム';
-      document.getElementById('play-creator').textContent = `作成者: ${gameData.creator || '匿名'}`;
+      document.getElementById('play-creator-btn').textContent = `職人: ${gameData.creator || '匿名'}（プロフィールを見る）`;
 
       const badge = document.getElementById('play-code-badge');
       if (code) {
         badge.textContent = code;
         badge.classList.remove('hidden');
+        syncPlayModalStarUI(code, Number(gameData.stars) || 0);
       } else {
         badge.classList.add('hidden');
+        syncPlayModalStarUI(null, 0);
       }
 
       document.getElementById('game-overlay').classList.add('hidden');
@@ -2746,15 +3754,20 @@
     function openPublishModal() {
       const data = getCurrentEditorGameData();
       if (!data.title || data.title.length < 1 || data.title.length > 40) {
-        alert('ゲームタイトルを1〜40文字で入力してください。');
+        showToast('ゲームタイトルを1〜40文字で入力してください', 'error');
         document.getElementById('cfg-title').focus();
         return;
       }
       if (isForbiddenCreatorName(data.creator)) {
-        alert('作成者名に「haneigame公式」など公式を名乗る名前は使用できません。別の名前を設定してください。');
+        showToast('作成者名に「公式」を含む名前は使用できません', 'error');
         document.getElementById('cfg-creator').focus();
         return;
       }
+
+      const guestHint = document.getElementById('pub-guest-hint');
+      if (currentUser) guestHint.classList.add('hidden');
+      else guestHint.classList.remove('hidden');
+
       document.getElementById('pub-preview-title').textContent = data.title;
       document.getElementById('pub-preview-creator').textContent = data.creator;
       document.getElementById('pub-preview-tags').textContent = data.tags.length ? data.tags.map(t => `#${t}`).join(' ') : 'なし';
@@ -2776,7 +3789,7 @@
 
       const raw = getCurrentEditorGameData();
       if (isForbiddenCreatorName(raw.creator)) {
-        errEl.textContent = '作成者名に「haneigame公式」など公式を名乗る名前は使用できません。';
+        errEl.textContent = '作成者名に「公式」を含む名前は使用できません。';
         errEl.classList.remove('hidden');
         return;
       }
@@ -2790,6 +3803,7 @@
       const payload = {
         title: raw.title.slice(0, 40),
         creator: raw.creator.slice(0, 30),
+        creatorId: currentUser ? currentUser.uid : null,
         desc: raw.desc.slice(0, 200),
         tags: raw.tags.slice(0, MAX_TAGS),
         map: raw.map.slice(0, 3000),
@@ -2798,6 +3812,7 @@
           theme: String(raw.config.theme),
           bgm: String(raw.config.bgm)
         },
+        stars: 0,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
@@ -2815,7 +3830,8 @@
               await docRef.set(payload);
             } catch (writeErr) {
               if (writeErr.code === 'permission-denied') {
-                const { createdAt, ...strictPayload } = payload;
+                // 旧ルール環境での互換フォールバック
+                const { createdAt, stars, creatorId, ...strictPayload } = payload;
                 await docRef.set(strictPayload);
               } else {
                 throw writeErr;
@@ -2832,6 +3848,9 @@
         document.getElementById('copy-code-label').textContent = 'コピー';
         document.getElementById('publish-confirm-view').classList.add('hidden');
         document.getElementById('publish-success-view').classList.remove('hidden');
+
+        // キャッシュ更新
+        cachedGamesList.unshift({ code: finalCode, ...payload, createdAt: Date.now() });
       } catch (err) {
         console.error(err);
         errEl.textContent = `公開エラー: ${err.message || '保存に失敗しました'}`;
@@ -2844,9 +3863,18 @@
 
     function copyPublishedCode() {
       const code = document.getElementById('published-code-display').textContent;
-      navigator.clipboard.writeText(code).then(() => {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
         document.getElementById('copy-code-label').textContent = 'コピー完了!';
-      });
+        showToast(`コード「${code}」をコピーしました！`, 'success');
+      } catch (e) {}
+      document.body.removeChild(ta);
     }
 
     async function searchByCode(e) {
@@ -2870,7 +3898,7 @@
           const snap = await db.collection('games').doc(code).get();
           if (snap.exists) {
             msg.textContent = '';
-            openPlayModal(snap.data(), code);
+            openPlayModal({ code, ...snap.data() }, code);
             return;
           }
         }
@@ -2893,24 +3921,31 @@
     }
 
     // ---------------------------------------------------------
-    // 一覧取得＆タイトル・制作者名・タグ検索
+    // 一覧取得＆タイトル・制作者名・タグ検索・並び替え
     // ---------------------------------------------------------
     async function loadOnlineGames() {
       const itemsMap = new Map();
-      Object.values(BUILTIN_DEMOS).forEach(demo => itemsMap.set(demo.code, demo));
+      Object.values(BUILTIN_DEMOS).forEach(demo => itemsMap.set(demo.code, { ...demo }));
 
       if (db) {
         try {
-          const snap = await db.collection('games').limit(100).get();
+          const snap = await db.collection('games').limit(150).get();
           snap.forEach(doc => {
-            itemsMap.set(doc.id, { code: doc.id, ...doc.data() });
+            itemsMap.set(doc.id, {
+              stars: 0,
+              ...doc.data(),
+              code: doc.id
+            });
           });
         } catch (err) {
           console.warn('オンライン一覧の取得に失敗（デモのみ表示）:', err);
         }
       }
 
-      cachedGamesList = Array.from(itemsMap.values()).reverse();
+      cachedGamesList = Array.from(itemsMap.values());
+      if (currentUser) {
+        await syncMyStarredGames();
+      }
       renderFilterTagBar();
       applyGameFilter();
     }
@@ -2957,6 +3992,8 @@
     function clearKeywordSearch() {
       const input = document.getElementById('keyword-search-input');
       input.value = '';
+      filterStarredOnly = false;
+      updateSortAndFilterButtons();
       applyGameFilter();
     }
 
@@ -2975,21 +4012,132 @@
         .map(t => t.replace(/^#/, ''))
         .filter(Boolean);
 
-      const filtered = terms.length === 0
-        ? cachedGamesList
-        : cachedGamesList.filter(g => {
-            const tags = extractTags(g);
-            const haystack = normalizeSearchText([
-              g.title || '',
-              g.creator || '',
-              g.desc || '',
-              g.code || '',
-              ...tags
-            ].join(' '));
-            return terms.every(term => haystack.includes(term));
-          });
+      let filtered = cachedGamesList.filter(g => {
+        if (filterStarredOnly && !myStarredCodes.has(g.code)) return false;
+        if (terms.length === 0) return true;
+
+        const tags = extractTags(g);
+        const haystack = normalizeSearchText([
+          g.title || '',
+          g.creator || '',
+          g.desc || '',
+          g.code || '',
+          ...tags
+        ].join(' '));
+        return terms.every(term => haystack.includes(term));
+      });
+
+      // 整理（ソート）の適用
+      filtered = [...filtered].sort((a, b) => {
+        const starsA = Number(a.stars) || 0;
+        const starsB = Number(b.stars) || 0;
+        const timeA = getTimestampMillis(a.createdAt);
+        const timeB = getTimestampMillis(b.createdAt);
+
+        if (currentSortMode === 'popular') {
+          if (starsB !== starsA) return starsB - starsA;
+          return timeB - timeA;
+        } else if (currentSortMode === 'oldest') {
+          if (timeA !== timeB) return timeA - timeB;
+          return starsB - starsA;
+        } else {
+          // recent（最近順）
+          if (timeB !== timeA) return timeB - timeA;
+          return starsB - starsA;
+        }
+      });
 
       renderGamesList(filtered);
+    }
+
+    function createGameCardElement(g, options = {}) {
+      const cfg = g.config || {};
+      const tags = extractTags(g);
+      const starCount = Number(g.stars) || 0;
+      const isStarred = myStarredCodes.has(g.code);
+
+      const card = document.createElement('div');
+      card.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/60 rounded-2xl p-4 flex flex-col justify-between gap-3 transition shadow-lg';
+
+      const tagsHtml = tags.length > 0
+        ? `<div class="flex flex-wrap gap-1 pt-0.5">${tags.map(t =>
+            `<button type="button" class="card-tag-btn text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`
+          ).join('')}</div>`
+        : '';
+
+      const deleteBtnHtml = options.showDeleteButton
+        ? `<button type="button" class="delete-card-btn px-2.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-800 text-rose-300 hover:text-white font-bold text-xs border border-rose-800/60 whitespace-nowrap transition" title="この投稿を削除">削除</button>`
+        : '';
+
+      card.innerHTML = `
+        <div class="space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-extrabold text-white text-base line-clamp-1">${escapeHtml(g.title)}</h4>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" class="star-btn-${escapeHtml(g.code)} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold border transition ${
+                isStarred
+                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                  : 'bg-slate-800/90 hover:bg-slate-700 text-slate-300 border-slate-700'
+              }" title="星をつける">
+                <i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}"></i>
+                <span class="star-count-num">${starCount}</span>
+              </button>
+              <span class="text-xs font-black tracking-widest px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(g.code)}</span>
+            </div>
+          </div>
+          <div>
+            <button type="button" class="creator-link-btn inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-indigo-300 transition" title="この職人のプロフィールを見る">
+              <i data-lucide="user" class="w-3 h-3"></i>
+              <span class="underline decoration-slate-700 underline-offset-2">${escapeHtml(g.creator || '匿名')}</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-300 line-clamp-2 min-h-[32px]">${escapeHtml(g.desc || '説明なし')}</p>
+          ${tagsHtml}
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(cfg.costume || 'runner')}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-slate-700">${escapeHtml(cfg.theme || 'dayout')}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700">♪ ${escapeHtml(cfg.bgm || 'adventure')}</span>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2 border-t border-slate-800/80">
+          <button class="play-card-btn flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
+            <span>▶ あそぶ</span>
+          </button>
+          <button class="remix-card-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 whitespace-nowrap transition" title="エディタに読み込んで改造する">
+            <span>改造</span>
+          </button>
+          ${deleteBtnHtml}
+        </div>
+      `;
+
+      card.querySelector(`.star-btn-${g.code}`).onclick = (e) => {
+        e.stopPropagation();
+        toggleGameStar(g.code);
+      };
+      card.querySelector('.creator-link-btn').onclick = (e) => {
+        e.stopPropagation();
+        openCreatorProfileModal(g.creatorId || null, g.creator || '匿名');
+      };
+      card.querySelectorAll('.card-tag-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (options.onAfterRemix) options.onAfterRemix();
+          switchTab('play');
+          searchByTag(btn.dataset.tag);
+        };
+      });
+      card.querySelector('.play-card-btn').onclick = () => {
+        if (options.onAfterPlay) options.onAfterPlay();
+        openPlayModal(g, g.code);
+      };
+      card.querySelector('.remix-card-btn').onclick = () => {
+        if (options.onAfterRemix) options.onAfterRemix();
+        loadGameIntoEditor(g);
+      };
+      if (options.showDeleteButton) {
+        card.querySelector('.delete-card-btn').onclick = () => deleteMyGame(g.code, g.title);
+      }
+
+      return card;
     }
 
     function renderGamesList(games) {
@@ -3003,55 +4151,17 @@
         grid.innerHTML = `
           <div class="col-span-full bg-slate-900/70 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
             <p class="text-sm font-bold text-slate-300">条件に一致するゲームが見つかりませんでした。</p>
-            <button type="button" onclick="clearKeywordSearch()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-indigo-300 border border-slate-700">検索をリセット</button>
+            <button type="button" onclick="clearKeywordSearch()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-indigo-300 border border-slate-700">検索・絞り込みをリセット</button>
           </div>
         `;
         return;
       }
 
       games.forEach(g => {
-        const cfg = g.config || {};
-        const tags = extractTags(g);
-        const card = document.createElement('div');
-        card.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/60 rounded-2xl p-4 flex flex-col justify-between gap-3 transition shadow-lg';
-
-        const tagsHtml = tags.length > 0
-          ? `<div class="flex flex-wrap gap-1 pt-0.5">${tags.map(t =>
-              `<button type="button" class="card-tag-btn text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`
-            ).join('')}</div>`
-          : '';
-
-        card.innerHTML = `
-          <div class="space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <h4 class="font-extrabold text-white text-base line-clamp-1">${escapeHtml(g.title)}</h4>
-              <span class="shrink-0 text-xs font-black tracking-widest px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(g.code)}</span>
-            </div>
-            <p class="text-[11px] font-bold text-slate-400">制作者: ${escapeHtml(g.creator || '匿名')}</p>
-            <p class="text-xs text-slate-300 line-clamp-2 min-h-[32px]">${escapeHtml(g.desc || '説明なし')}</p>
-            ${tagsHtml}
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(cfg.costume || 'runner')}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-slate-700">${escapeHtml(cfg.theme || 'dayout')}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700">♪ ${escapeHtml(cfg.bgm || 'adventure')}</span>
-            </div>
-          </div>
-          <div class="flex gap-2 pt-2 border-t border-slate-800/80">
-            <button class="play-card-btn flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
-              <span>▶ あそぶ</span>
-            </button>
-            <button class="remix-card-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 whitespace-nowrap transition" title="エディタに読み込んで改造する">
-              <span>改造</span>
-            </button>
-          </div>
-        `;
-        card.querySelectorAll('.card-tag-btn').forEach(btn => {
-          btn.onclick = () => searchByTag(btn.dataset.tag);
-        });
-        card.querySelector('.play-card-btn').onclick = () => openPlayModal(g, g.code);
-        card.querySelector('.remix-card-btn').onclick = () => loadGameIntoEditor(g);
+        const card = createGameCardElement(g);
         grid.appendChild(card);
       });
+      lucide.createIcons();
     }
 
     // ---------------------------------------------------------
@@ -3060,7 +4170,7 @@
     function downloadStandaloneCurrent() {
       const data = getCurrentEditorGameData();
       if (isForbiddenCreatorName(data.creator)) {
-        alert('作成者名に「haneigame公式」など公式を名乗る名前は使用できません。');
+        showToast('作成者名に「公式」を含む名前は使用できません', 'error');
         return;
       }
       if (!data.title) data.title = 'haneigame';
@@ -3154,23 +4264,26 @@
     }
     .hidden { display: none !important; }
     .btn {
-      border: none; cursor: pointer; font-weight: 800;
-      border-radius: 10px; padding: 10px 20px; font-size: 14px;
-      background: #4f46e5; color: #fff;
+      background: #4f46e5; color: #fff; border: none;
+      padding: 8px 16px; border-radius: 10px; font-weight: 800;
+      cursor: pointer; font-size: 13px; white-space: nowrap;
     }
     .btn:hover { background: #6366f1; }
-    .btn-sm { padding: 5px 12px; font-size: 12px; background: #334155; }
+    .btn-sec {
+      background: #334155; color: #f1f5f9; border: 1px solid #475569;
+      padding: 6px 12px; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 12px; white-space: nowrap;
+    }
     .controls {
-      padding: 10px 16px;
-      display: flex; flex-wrap: wrap;
-      align-items: center; justify-content: space-between;
-      gap: 10px; background: #0f172a; border-top: 1px solid #1e293b;
-      font-size: 12px; color: #94a3b8;
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px;
+      padding: 10px 16px; background: #1e293b;
+      border-top: 1px solid #334155; font-size: 12px; color: #cbd5e1;
     }
     .pad { display: flex; gap: 6px; }
     .pad button {
-      border: 1px solid #475569; background: #1e293b; color: #fff;
-      font-weight: 800; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+      background: #334155; color: #fff; border: 1px solid #475569;
+      border-radius: 8px; padding: 8px 12px; font-weight: 800; cursor: pointer;
     }
     .pad button:active { background: #4f46e5; }
   </style>
@@ -3179,71 +4292,68 @@
   <div class="wrap">
     <div class="topbar">
       <div>
-        <div class="title" id="st-title"></div>
-        <div class="creator" id="st-creator"></div>
+        <div class="title" id="g-title"></div>
+        <div class="creator" id="g-creator"></div>
       </div>
       <div class="audio-ctrl">
-        <button id="mute-btn" class="btn btn-sm" onclick="toggleMute()">🔊 音声ON</button>
-        <input id="vol-slider" type="range" min="0" max="100" value="60" oninput="changeVol(this.value)" />
+        <button class="btn-sec" id="mute-btn" onclick="toggleMute()">🔊 音量</button>
+        <input id="vol-slider" type="range" min="0" max="100" value="60" oninput="setVol(this.value)" style="width:90px;cursor:pointer;" />
         <span id="vol-txt">60%</span>
       </div>
     </div>
     <div class="hud">
       <div class="hud-stats">
-        <span>HP: <span class="hp" id="hud-hp">♥♥♥</span></span>
+        <span>HP: <span id="hud-hp" class="hp">♥♥♥</span></span>
         <span>SCORE: <span id="hud-score">0</span></span>
-        <span>LV: <span id="hud-lv">1</span></span>
-        <span>COIN: <span id="hud-coin">0</span></span>
+        <span>LV: <span id="hud-level" style="color:#fbbf24;">1</span></span>
+        <span>COIN: <span id="hud-coins" style="color:#fde047;">0</span></span>
       </div>
-      <button class="btn btn-sm" onclick="restartGame()">↻ リスタート (R)</button>
+      <button class="btn-sec" onclick="restart()">↻ リスタート (R)</button>
     </div>
     <div class="stage">
-      <canvas id="game-canvas" width="960" height="480"></canvas>
-      <div id="overlay" class="overlay">
-        <h2 id="ov-title" style="font-size:32px;margin:0 0 8px;">START!</h2>
-        <p id="ov-sub" style="margin:0 0 18px;color:#cbd5e1;font-size:14px;"></p>
-        <button class="btn" onclick="startOrRestart()">▶ ゲームスタート / もう一度</button>
+      <canvas id="canvas" width="960" height="480"></canvas>
+      <div id="overlay" class="overlay hidden">
+        <h2 id="ov-title" style="font-size:36px;margin:0 0 8px;">CLEAR!</h2>
+        <p id="ov-sub" style="margin:0 0 18px;color:#e2e8f0;font-weight:bold;"></p>
+        <button class="btn" onclick="restart()">もう一度あそぶ</button>
       </div>
     </div>
     <div class="controls">
-      <div>操作: [←→ / A,D] 移動 ・ [↑ / W / Space] ジャンプ ・ [S] 左攻撃 ・ [F] 右攻撃 ・ 踏んで敵撃破</div>
+      <div>操作: 移動[←→ / A,D] ・ ジャンプ[↑ / W / Space] ・ 攻撃[S:左 / F:右] ・ 踏んで敵撃破</div>
       <div class="pad">
         <button onpointerdown="vk('left',true)" onpointerup="vk('left',false)" onpointerleave="vk('left',false)">◀</button>
         <button onpointerdown="vk('right',true)" onpointerup="vk('right',false)" onpointerleave="vk('right',false)">▶</button>
-        <button onpointerdown="vk('attackLeft',true)" onpointerup="vk('attackLeft',false)" onpointerleave="vk('attackLeft',false)" style="background:#7f1d1d;">◀⚔ S</button>
-        <button onpointerdown="vk('attackRight',true)" onpointerup="vk('attackRight',false)" onpointerleave="vk('attackRight',false)" style="background:#7f1d1d;">F ⚔▶</button>
-        <button onpointerdown="vk('jump',true)" onpointerup="vk('jump',false)" onpointerleave="vk('jump',false)" style="background:#065f46;">JUMP ▲</button>
+        <button onpointerdown="vk('attackLeft',true)" onpointerup="vk('attackLeft',false)" onpointerleave="vk('attackLeft',false)">◀⚔ S</button>
+        <button onpointerdown="vk('attackRight',true)" onpointerup="vk('attackRight',false)" onpointerleave="vk('attackRight',false)">F ⚔▶</button>
+        <button style="background:#047857;" onpointerdown="vk('jump',true)" onpointerup="vk('jump',false)" onpointerleave="vk('jump',false)">JUMP ▲</button>
       </div>
     </div>
   </div>
   <script>
-    const GAME_DATA = ${safeJson};
+    const EMBEDDED_GAME_DATA = ${safeJson};
     ${coreCode}
 
-    document.getElementById('st-title').textContent = GAME_DATA.title || 'haneigame';
-    document.getElementById('st-creator').textContent = '作成者: ' + (GAME_DATA.creator || '匿名') + (GAME_DATA.desc ? ' ｜ ' + GAME_DATA.desc : '');
-    document.getElementById('ov-title').textContent = GAME_DATA.title || 'haneigame';
-    document.getElementById('ov-sub').textContent = GAME_DATA.desc || 'クリックしてスタート！';
+    document.getElementById('g-title').textContent = EMBEDDED_GAME_DATA.title || 'haneigame';
+    document.getElementById('g-creator').textContent = '作成者: ' + (EMBEDDED_GAME_DATA.creator || '匿名') + ' (haneigame 単体HTML版)';
 
-    const canvas = document.getElementById('game-canvas');
-    let game = new GameInstance(canvas, GAME_DATA, {
-      onHudUpdate: (h) => {
+    const game = new GameInstance(document.getElementById('canvas'), EMBEDDED_GAME_DATA, {
+      onHudUpdate(h) {
         document.getElementById('hud-hp').textContent = '♥'.repeat(h.hp) + '♡'.repeat(Math.max(0, h.maxHp - h.hp));
         document.getElementById('hud-score').textContent = h.score;
-        document.getElementById('hud-lv').textContent = h.level;
-        document.getElementById('hud-coin').textContent = h.coins;
+        document.getElementById('hud-level').textContent = h.level;
+        document.getElementById('hud-coins').textContent = h.coins;
       },
-      onStateChange: (status, inst) => {
+      onStateChange(st, inst) {
         const ov = document.getElementById('overlay');
-        if (status === 'clear') {
-          document.getElementById('ov-title').textContent = 'STAGE CLEAR!';
-          document.getElementById('ov-title').style.color = '#34d399';
-          document.getElementById('ov-sub').textContent = 'SCORE: ' + inst.score + ' / COIN: ' + inst.coins + ' / LV: ' + inst.level;
+        const t = document.getElementById('ov-title');
+        const s = document.getElementById('ov-sub');
+        if (st === 'clear') {
+          t.textContent = 'STAGE CLEAR!'; t.style.color = '#34d399';
+          s.textContent = 'スコア: ' + inst.score + ' / コイン: ' + inst.coins + ' / LV: ' + inst.level;
           ov.classList.remove('hidden');
-        } else if (status === 'gameover') {
-          document.getElementById('ov-title').textContent = 'GAME OVER';
-          document.getElementById('ov-title').style.color = '#f43f5e';
-          document.getElementById('ov-sub').textContent = 'SCORE: ' + inst.score + ' (Rキーでリトライ)';
+        } else if (st === 'gameover') {
+          t.textContent = 'GAME OVER'; t.style.color = '#f43f5e';
+          s.textContent = 'スコア: ' + inst.score + ' ・ Rキーでリトライ';
           ov.classList.remove('hidden');
         } else {
           ov.classList.add('hidden');
@@ -3251,31 +4361,22 @@
       }
     });
 
-    game.render(performance.now());
-
-    function startOrRestart() {
+    function restart() {
       document.getElementById('overlay').classList.add('hidden');
       game.reset();
-      game.start();
+      soundEngine.startBgm((EMBEDDED_GAME_DATA.config && EMBEDDED_GAME_DATA.config.bgm) || 'adventure');
     }
-    function restartGame() {
-      startOrRestart();
-    }
-    function changeVol(v) {
+    function setVol(v) {
       document.getElementById('vol-txt').textContent = v + '%';
       soundEngine.setVolume(Number(v) / 100);
-      if (Number(v) > 0 && soundEngine.muted) {
-        soundEngine.setMuted(false);
-        document.getElementById('mute-btn').textContent = '🔊 音声ON';
-      }
     }
     function toggleMute() {
       soundEngine.setMuted(!soundEngine.muted);
-      document.getElementById('mute-btn').textContent = soundEngine.muted ? '🔇 ミュート' : '🔊 音声ON';
+      document.getElementById('mute-btn').textContent = soundEngine.muted ? '🔇 消音中' : '🔊 音量';
     }
-    function vk(name, down) { game.keys[name] = down; }
+    function vk(k, d) { game.keys[k] = d; }
 
-    window.addEventListener('keydown', (e) => {
+    window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
       if (['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k)) e.preventDefault();
       if (k === 'arrowleft' || k === 'a') game.keys.left = true;
@@ -3283,9 +4384,9 @@
       if (k === 'arrowup' || k === 'w' || k === ' ') game.keys.jump = true;
       if (k === 's') game.keys.attackLeft = true;
       if (k === 'f') game.keys.attackRight = true;
-      if (k === 'r') startOrRestart();
+      if (k === 'r') restart();
     });
-    window.addEventListener('keyup', (e) => {
+    window.addEventListener('keyup', e => {
       const k = e.key.toLowerCase();
       if (k === 'arrowleft' || k === 'a') game.keys.left = false;
       if (k === 'arrowright' || k === 'd') game.keys.right = false;
@@ -3293,6 +4394,8 @@
       if (k === 's') game.keys.attackLeft = false;
       if (k === 'f') game.keys.attackRight = false;
     });
+
+    game.start();
   <\/script>
 </body>
 </html>`;
@@ -3300,9 +4403,9 @@
       const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const filename = (gameData.title || 'haneigame').replace(/[\\/:*?"<>|]/g, '_') + '.html';
+      const fileSlug = (gameData.title || 'haneigame').replace(/[\\/:*?"<>|]/g, '_');
       a.href = url;
-      a.download = filename;
+      a.download = `${fileSlug}_haneigame.html`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3310,15 +4413,16 @@
     }
 
     // ---------------------------------------------------------
-    // 初期化
+    // 起動処理
     // ---------------------------------------------------------
     window.addEventListener('DOMContentLoaded', () => {
-      initPalette();
-      initEditorCanvasEvents();
-      selectPaletteTile('1');
-      renderEditorTags();
-      startEditorAnimation();
       lucide.createIcons();
+      initPalette();
+      renderEditorTags();
+      initEditorCanvasEvents();
+      startEditorAnimation();
+      initAuthObserver();
+      loadOnlineGames();
     });
   </script>
 </body>
