@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="9w90RQnUVR_Qj51F-jA9xuYUqF8CBMLSIHVQFKj-IKc" />
-  <title>haneigame - ノーコード2Dアクションゲーム作成＆共有サイト (v0.4.0)</title>
+  <title>haneigame - ノーコード2Dアクションゲーム作成＆共有サイト (v0.4.1)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Firebase Compat SDK v10.14.1 (Auth & Firestore) -->
@@ -66,6 +66,38 @@
     </div>
   </div>
 
+  <!-- Saltter共有フォールバックモーダル（ポップアップブロック時のみ表示） -->
+  <div id="saltter-fallback-modal" class="fixed inset-0 z-[70] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-sky-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <i data-lucide="send" class="w-4 h-4 text-sky-400"></i>
+          <span>Saltterで共有する</span>
+        </h3>
+        <button type="button" onclick="closeSaltterFallbackModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        ブラウザで新しいタブが開けませんでした。下のボタンからSaltterの投稿画面を開けます。
+      </p>
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+        <div class="text-[10px] font-bold text-sky-400">投稿内容プレビュー</div>
+        <p id="saltter-fallback-preview" class="text-xs text-slate-200 whitespace-pre-wrap break-words leading-relaxed"></p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <a id="saltter-fallback-link" href="https://saltter.f5.si/" target="_blank" rel="noopener noreferrer" onclick="closeSaltterFallbackModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20 transition">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>Saltterを開く</span>
+        </a>
+        <button type="button" onclick="copySaltterFallbackText()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>文章をコピー</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ヘッダー -->
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 backdrop-blur">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2.5">
@@ -76,9 +108,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">haneigame</h1>
-            <span class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v0.4.0</span>
+            <span class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">v0.4.1</span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden md:block">攻撃ギミック＆職人機能進化！2Dアクション作成＆共有サイト</p>
+          <p class="text-[11px] text-slate-400 hidden md:block">攻撃ギミック＆職人機能進化！Saltter共有対応2Dアクション作成サイト</p>
         </div>
       </div>
 
@@ -630,6 +662,11 @@
               <i data-lucide="share-2" class="w-3 h-3"></i>
               <span>シェア</span>
             </button>
+            <!-- Saltterコース共有ボタン -->
+            <button id="play-saltter-btn" type="button" onclick="shareCurrentPlayToSaltter()" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-500/45 text-[11px] font-bold text-sky-300 transition" title="Saltterでこのコースを共有">
+              <i data-lucide="send" class="w-3 h-3"></i>
+              <span>Saltter</span>
+            </button>
           </div>
           <div class="flex items-center gap-3 flex-wrap mt-0.5">
             <button id="play-creator-btn" type="button" onclick="openCreatorFromPlayModal()" class="text-[11px] text-slate-400 hover:text-indigo-300 truncate text-left underline decoration-slate-600 underline-offset-2">作成者</button>
@@ -695,6 +732,11 @@
           <h4 id="overlay-title" class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow mb-2">STAGE CLEAR!</h4>
           <p id="overlay-subtitle" class="text-xs sm:text-base text-slate-200 font-bold mb-5"></p>
           <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <!-- クリア時のみ表示するSaltterクリア報告ボタン -->
+            <button id="overlay-saltter-btn" type="button" onclick="shareClearToSaltter()" class="hidden px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/25 transition flex items-center gap-2 whitespace-nowrap">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Saltterでクリアを共有</span>
+            </button>
             <button onclick="restartCurrentGame()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-2 whitespace-nowrap">
               <i data-lucide="rotate-cw" class="w-4 h-4"></i>
               <span>もう一度あそぶ</span>
@@ -775,13 +817,13 @@
         </div>
       </div>
 
-      <div id="publish-success-view" class="hidden space-y-4 text-center">
+      <div id="publish-success-view" class="hidden space-y-3 text-center">
         <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
           <i data-lucide="check-circle-2" class="w-7 h-7"></i>
         </div>
         <div>
           <h4 id="pub-success-heading" class="text-base font-extrabold text-white">公開が完了しました！</h4>
-          <p class="text-xs text-slate-400 mt-1">6桁コードまたはシェアURLで友達に送ろう</p>
+          <p class="text-xs text-slate-400 mt-1">6桁コード・URL・Saltterでみんなにシェアしよう</p>
         </div>
         <div class="bg-slate-950 border border-amber-500/40 rounded-xl p-4 flex items-center justify-between gap-2">
           <span id="published-code-display" class="text-2xl font-black tracking-[0.3em] text-amber-300 mx-auto">------</span>
@@ -790,6 +832,11 @@
             <span id="copy-code-label">コピー</span>
           </button>
         </div>
+        <!-- Saltter共有ボタン（コース公開/更新直後） -->
+        <button type="button" onclick="sharePublishedToSaltter()" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold shadow-lg shadow-sky-500/20 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Saltterでコースを共有する</span>
+        </button>
         <button onclick="sharePublishedGameUrl()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
           <i data-lucide="share-2" class="w-4 h-4"></i>
           <span>直リンクURLをコピーしてシェア</span>
@@ -3003,11 +3050,16 @@
       console.warn("Firebase init fallback:", e);
     }
 
-    // ローカル保存キー
+    // ローカル保存キー（既存ユーザーのデータを引き継ぐため v04 を維持）
     const KEY_AUTOSAVE = 'haneigame_autosave_v04';
     const KEY_DRAFTS = 'haneigame_draft_slots_v04';
     const KEY_CLEARED = 'haneigame_cleared_codes_v04';
     const KEY_PAD_SIZE = 'haneigame_pad_size_v04';
+
+    // Saltter 共有設定
+    const SALTTER_SHARE_BASE = 'https://saltter.f5.si/';
+    const SALTTER_DEFAULT_HASHTAG = '#haneigame';
+    let lastSaltterFallbackCopyText = '';
 
     // トースト＆確認モーダル
     let toastTimeout = null;
@@ -3088,324 +3140,441 @@
       "0000000000B0000111111100",
       "000000T00000000000000000",
       "00000000000000R000020000",
-      "00000U0000HHHH00C0011000",
+      "00000U0000HHHH00C0011100",
       "0000000000000000C0000000",
-      "000000X000500000C00A00FF",
-      "P000000000000O0010000000",
-      "111111111111111113331111",
+      "0000A0000L00000010000000",
+      "000000000000000000000500",
+      "0P00000X0005000333000111",
       "111111111111111111111111"
     ].join('\n');
 
-    const SAMPLE_MAP_STR = [
-      "000000000000000000000000",
-      "000000000000000000000000",
-      "000000000000000002220004",
-      "000000000000000001111111",
-      "0000000002200M0000000000",
-      "00000L001110000V00000000",
-      "000011100000000000000000",
-      "000000000000000000000000",
-      "00200000000050000J000000",
-      "P00000000011111001005000",
-      "111111133111111DD1111111",
-      "111111111111111111111111"
-    ].join('\n');
+    const SAMPLE_MAP_STR = GIMMICK_DEMO_MAP_STR;
 
+    // 公式デモ（Firestoreに未登録でも必ず遊べる）
     const BUILTIN_DEMOS = {
       "555555": {
         code: "555555",
         title: "攻撃ギミック研究所 v0.4.0",
         creator: "haneigame公式",
-        creatorId: "official",
-        desc: "スライド(X)で敵を一掃し、頭突き床(U)・壊せる壁(C)・的(T)・起動床(A/B)・ON/OFF切替を遊びつくそう！",
-        tags: ["ギミック", "アクション", "謎解き"],
-        stars: 24,
-        plays: 48,
-        clears: 21,
-        verified: true,
-        createdAt: 1734900000000,
+        creatorId: "official_haneigame",
+        desc: "S(左)/F(右)で起動床↔・↕・スライドブロック・壊せる壁・的＆ON/OFFスイッチ・頭突き床を体験！",
+        tags: ["公式", "ギミック", "アクション"],
         map: GIMMICK_DEMO_MAP_STR,
-        config: { costume: "ninja", theme: "cyberpunk", bgm: "action" }
-      },
-      "222222": {
-        code: "222222",
-        title: "はじめての大冒険",
-        creator: "haneigame公式",
-        creatorId: "official",
-        desc: "ジャンプ台(1.5倍)や動く床、踏みつけ＆攻撃(S/F)の基本を体験できる入門ステージ！",
-        tags: ["アクション", "初見歓迎", "かんたん"],
-        stars: 12,
-        plays: 36,
-        clears: 25,
+        config: { costume: "ninja", theme: "midnight", bgm: "action" },
         verified: true,
-        createdAt: 1700000003000,
-        map: SAMPLE_MAP_STR,
-        config: { costume: "runner", theme: "dayout", bgm: "adventure" }
+        isOfficial: true,
+        starsCount: 0,
+        playCount: 0,
+        clearCount: 0
       },
-      "999999": {
-        code: "999999",
-        title: "忍者の試練城",
+      "000000": {
+        code: "000000",
+        title: "はじまりの冒険ステージ",
         creator: "haneigame公式",
-        creatorId: "official",
-        desc: "回転手裏剣(S/F)や踏みつけで敵を倒しながら炎の城を攻略せよ！",
-        tags: ["忍者", "むずかしい", "バトル"],
-        stars: 18,
-        plays: 42,
-        clears: 9,
-        verified: true,
-        createdAt: 1700000002000,
+        creatorId: "official_haneigame",
+        desc: "ジャンプ台と基本アクションを体験できる公式サンプルゲーム！",
+        tags: ["公式", "アクション", "かんたん"],
         map: [
-          "000000000000000000000004",
-          "000000000000000000000111",
-          "00000002000V000200000000",
-          "000000111000001110M00000",
-          "00L000000005000000000V00",
-          "011100000111110000000000",
-          "000000000000000002200000",
-          "000000000000000011110000",
-          "00000J0005000V00000000J0",
-          "P02001001110000005000010",
-          "111111DD11133311111DDD11",
-          "111111111111111111111111"
-        ].join('\n'),
-        config: { costume: "ninja", theme: "fire", bgm: "boss" }
-      },
-      "777777": {
-        code: "777777",
-        title: "赤い星の行進",
-        creator: "haneigame公式",
-        creatorId: "official",
-        desc: "ソビエト連邦国旗の背景と重厚なBGMで宇宙飛行士が駆ける！",
-        tags: ["宇宙", "アスレチック", "ネタ"],
-        stars: 15,
-        plays: 29,
-        clears: 14,
-        verified: true,
-        createdAt: 1700000001000,
-        map: [
+          "000000000000000000000000",
           "000000000000000000000000",
           "000000000000000000000004",
           "000000000000000000000111",
-          "000000002220000M00000000",
-          "000000011110000000V00000",
-          "000L00000000000000000000",
-          "001110000000500002200000",
-          "000000000011110011100000",
-          "000000J00000000000000J00",
-          "P02200100000050000000100",
-          "111111133111111133111111",
+          "000000000000022000010000",
+          "000000000000011100000000",
+          "000002000110000000500000",
+          "000011100000000011111000",
+          "00000000000L000000000000",
+          "000000000011100000000000",
+          "0P00000J0000003300005000",
           "111111111111111111111111"
         ].join('\n'),
-        config: { costume: "astro", theme: "ussr", bgm: "ussr" }
+        config: { costume: "runner", theme: "dayout", bgm: "adventure" },
+        verified: true,
+        isOfficial: true,
+        starsCount: 0,
+        playCount: 0,
+        clearCount: 0
+      },
+      "191711": {
+        code: "191711",
+        title: "ソビエト連邦の旅",
+        creator: "haneigame公式",
+        creatorId: "official_haneigame",
+        desc: "真っ赤な空と金色の槌と鎌・国歌BGMの公式テーマデモ！",
+        tags: ["公式", "アクション", "むずかしい"],
+        map: [
+          "000000000000000000000004",
+          "000000000000000000001111",
+          "000000000002220000000000",
+          "000000000011111001100000",
+          "000000000000000000000000",
+          "0000000L0000000000000000",
+          "00000011100000V000000000",
+          "000000000000000000011100",
+          "00000000000M000000000000",
+          "000011000000000000000000",
+          "0P00000003333005000J0000",
+          "111111111111111111111111"
+        ].join('\n'),
+        config: { costume: "astro", theme: "ussr", bgm: "ussr" },
+        verified: true,
+        isOfficial: true,
+        starsCount: 0,
+        playCount: 0,
+        clearCount: 0
+      },
+      "777777": {
+        code: "777777",
+        title: "サイバー忍者アクション",
+        creator: "haneigame公式",
+        creatorId: "official_haneigame",
+        desc: "ネオン輝くサイバー都市を駆け抜けろ！回転手裏剣で敵を撃破！",
+        tags: ["公式", "サイバー", "忍者"],
+        map: [
+          "000000000000000000000004",
+          "000000000000000000000111",
+          "000000000000000000000000",
+          "00000000022200000F000000",
+          "000000001111100000000000",
+          "000000000000000V00000000",
+          "000001100000000000111000",
+          "0000000000M0000000000000",
+          "000J00000000000200000000",
+          "001100000000001110000500",
+          "0P0000DDDDD0000000001111",
+          "111111111111111111111111"
+        ].join('\n'),
+        config: { costume: "ninja", theme: "cyberpunk", bgm: "action" },
+        verified: true,
+        isOfficial: true,
+        starsCount: 0,
+        playCount: 0,
+        clearCount: 0
       }
     };
 
-    // ---------------------------------------------------------
-    // 状態管理
-    // ---------------------------------------------------------
+    const PROFILE_ICONS = ['🎮', '🛠️', '⚡', '🔥', '🐱', '🚀', '🥷', '👑', '🌟', '💎', '🎯', '🌈', '👾', '🦊', '🐧', '🍀'];
+
+    // アプリ状態
     let editorGrid = createEmptyStageGrid();
     let selectedTile = '1';
+    let selectedCostume = 'runner';
     let editorTags = [];
-    let editorConfig = { costume: 'runner', theme: 'dayout', bgm: 'adventure' };
-    let isPainting = false;
-    let paintEraseMode = false;
-    let strokeStartSnapshot = null;
-    let activePointerId = null;
-    let editorRafId = null;
-    let isPreviewBgmPlaying = false;
+    let isDrawing = false;
+    let drawEraseMode = false;
 
-    // Undo / Redo 履歴（最大30手）
-    let editorUndoStack = [];
-    let editorRedoStack = [];
-    const MAX_UNDO = 30;
+    // Undo / Redo 履歴
+    let undoStack = [];
+    let redoStack = [];
+    let hasPushedStroke = false;
 
-    // クリア確認 & 編集中モード
-    let editorVerifiedSignature = null;
+    // クリア確認 & 上書き編集モード
+    let isCurrentMapVerified = false;
     let editingGameCode = null;
-    let editingGameOriginal = null;
-    let isTestPlaySession = false;
-
-    // 自動保存デバウンス
     let autosaveTimer = null;
 
-    // プレイモーダル状態
-    let activeGame = null;
+    // プレイ関連
+    let activeGameInstance = null;
     let activeGameSourceData = null;
-    let sessionPlayCounted = false;
-    let sessionClearCounted = false;
-    let lastPublishedCode = null;
+    let isTestPlaySession = false;
+    let lastPublishedCode = '';
+    let lastPublishedGameData = null; // 公開/更新直後のSaltter共有用データ
+    let lastClearResult = null;       // クリア直後のスコア情報（Saltter共有用）
+    let previewBgmPlaying = false;
 
-    // オンライン一覧 & 認証
-    let cachedGamesList = [];
+    // ユーザー＆コレクション状態
     let currentUser = null;
-    let currentUserProfile = null;
+    let currentProfile = null;
+    let selectedProfileIcon = '🛠️';
+    let allGamesCache = [];
     let myStarredCodes = new Set();
     let myClearedCodes = new Set();
-    let usersCache = new Map();
+    let currentAuthMode = 'login';
+    let creatorModalUid = null;
+
+    // 検索・ソート・フィルタ
     let currentSortMode = 'recent';
+    let selectedFilterTag = '';
     let filterStarredOnly = false;
     let filterUnclearedOnly = false;
-    let authModalMode = 'login';
-    let selectedProfileIcon = '🛠️';
 
-    const PROFILE_ICONS = ['🛠️', '🎮', '👑', '🔥', '👾', '🚀', '⭐', '🐱', '🥷', '⚡', '💎', '🍀', '🎯', '🏆', '🎨', '🦊'];
-    const MAX_TAGS = 5;
-    const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-    const CODE_REGEX = /^[A-Z0-9]{6}$/;
+    // ローカルのクリア履歴読み込み
+    try {
+      const savedClears = JSON.parse(localStorage.getItem(KEY_CLEARED) || '[]');
+      if (Array.isArray(savedClears)) savedClears.forEach(c => myClearedCodes.add(String(c)));
+    } catch (e) {}
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    // 禁止ワードチェック
+    function containsForbiddenOfficialName(name) {
+      const n = String(name || '').toLowerCase().replace(/\s+/g, '');
+      return n.includes('haneigame公式') || n.includes('公式');
     }
 
-    function normalizeSearchText(str) {
-      return String(str || '').normalize('NFKC').toLowerCase().trim();
+    // ---------------------------------------------------------
+    // 初期化
+    // ---------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initPalette();
+      initProfileIcons();
+      renderCostumePreviews();
+      renderEditorTags();
+      bindEditorCanvasEvents();
+      renderEditorCanvas();
+      initPlayVolumeUI();
+      initPadSizeUI();
+      bindGlobalKeyEvents();
+      initFirebaseAuthListener();
+      checkAutosaveBannerOnStartup();
+      loadOnlineGames();
+
+      // 直リンクURL (?code=XXXXXX) 対応
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = (params.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (urlCode && urlCode.length === 6) {
+        switchTab('play');
+        document.getElementById('code-search-input').value = urlCode;
+        setTimeout(() => loadAndPlayByCode(urlCode), 350);
+      }
+    });
+
+    function initFirebaseAuthListener() {
+      if (!auth) return;
+      auth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        if (user) {
+          await loadUserProfile(user);
+          await loadMyStars(user.uid);
+          await syncMyClearsWithFirestore(user.uid);
+        } else {
+          currentProfile = null;
+          myStarredCodes = new Set();
+        }
+        updateAuthUI();
+        renderFilteredGames();
+        if (!document.getElementById('tab-profile').classList.contains('hidden')) {
+          renderProfileTab();
+        }
+      });
     }
 
-    function extractTags(gameObj) {
-      if (Array.isArray(gameObj.tags)) return gameObj.tags.filter(t => typeof t === 'string' && t.trim());
-      if (gameObj.config && Array.isArray(gameObj.config.tags)) return gameObj.config.tags.filter(t => typeof t === 'string' && t.trim());
-      return [];
+    async function loadUserProfile(user) {
+      if (!db) return;
+      try {
+        const snap = await db.collection('users').doc(user.uid).get();
+        if (snap.exists) {
+          currentProfile = snap.data();
+        } else {
+          let baseName = (user.displayName || '名無しの職人').slice(0, 30);
+          if (containsForbiddenOfficialName(baseName)) baseName = '名無しの職人';
+          currentProfile = {
+            displayName: baseName,
+            bio: 'よろしくお願いします！',
+            icon: '🛠️',
+            email: user.email || '',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          await db.collection('users').doc(user.uid).set(currentProfile);
+        }
+        selectedProfileIcon = currentProfile.icon || '🛠️';
+        if (!editingGameCode) {
+          document.getElementById('cfg-creator').value = currentProfile.displayName || '名無しの職人';
+        }
+      } catch (e) {
+        console.warn("loadUserProfile err:", e);
+      }
     }
 
-    function getTimestampMillis(ts) {
-      if (!ts) return 0;
-      if (typeof ts === 'number') return ts;
-      if (typeof ts.toMillis === 'function') return ts.toMillis();
-      if (ts.seconds) return ts.seconds * 1000;
-      return 0;
+    async function loadMyStars(uid) {
+      if (!db || !uid) return;
+      try {
+        const snap = await db.collection('users').doc(uid).collection('stars').get();
+        const set = new Set();
+        snap.forEach(doc => set.add(doc.id));
+        myStarredCodes = set;
+      } catch (e) {
+        console.warn("loadMyStars err:", e);
+      }
     }
 
-    function isForbiddenCreatorName(name) {
-      const normalized = String(name || '').normalize('NFKC').replace(/[\s　\-_・]/g, '').toLowerCase();
-      return normalized.includes('haneigame公式') || normalized.includes('haneigameofficial') || normalized === '公式' || normalized.includes('公式');
+    async function syncMyClearsWithFirestore(uid) {
+      if (!db || !uid) return;
+      try {
+        const snap = await db.collection('users').doc(uid).collection('clears').get();
+        snap.forEach(doc => myClearedCodes.add(doc.id));
+        // ローカルにあったクリア履歴のうち未同期のものをクラウドに上げる
+        const localArr = Array.from(myClearedCodes);
+        localStorage.setItem(KEY_CLEARED, JSON.stringify(localArr));
+        const remoteSet = new Set();
+        snap.forEach(doc => remoteSet.add(doc.id));
+        const missing = localArr.filter(c => !remoteSet.has(c) && /^[A-Z0-9]{6}$/.test(c));
+        for (const code of missing.slice(0, 20)) {
+          db.collection('users').doc(uid).collection('clears').doc(code).set({
+            code,
+            clearedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(() => {});
+        }
+      } catch (e) {
+        console.warn("syncMyClears err:", e);
+      }
+    }
+
+    function recordClearedCourse(code) {
+      if (!code || !/^[A-Z0-9]{6}$/.test(code)) return;
+      myClearedCodes.add(code);
+      try {
+        localStorage.setItem(KEY_CLEARED, JSON.stringify(Array.from(myClearedCodes)));
+      } catch (e) {}
+      if (db && currentUser) {
+        db.collection('users').doc(currentUser.uid).collection('clears').doc(code).set({
+          code,
+          clearedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(() => {});
+      }
+    }
+
+    function updateAuthUI() {
+      const iconEl = document.getElementById('header-user-icon');
+      const labelEl = document.getElementById('header-user-label');
+      const editorBadge = document.getElementById('editor-auth-badge');
+      const creatorInput = document.getElementById('cfg-creator');
+
+      if (currentUser && currentProfile) {
+        iconEl.textContent = currentProfile.icon || '🛠️';
+        labelEl.textContent = currentProfile.displayName || 'マイページ';
+        editorBadge.textContent = '✓ ログイン済（紐付け可）';
+        editorBadge.className = 'text-[10px] font-bold text-emerald-400';
+        creatorInput.disabled = true;
+        creatorInput.classList.add('opacity-70', 'cursor-not-allowed');
+      } else {
+        iconEl.textContent = '👤';
+        labelEl.textContent = 'ログイン';
+        editorBadge.textContent = 'ゲスト投稿';
+        editorBadge.className = 'text-[10px] font-bold text-slate-400';
+        creatorInput.disabled = false;
+        creatorInput.classList.remove('opacity-70', 'cursor-not-allowed');
+      }
+      validateCreatorNameInput();
     }
 
     function validateCreatorNameInput() {
-      const warnEl = document.getElementById('creator-warning-msg');
-      if (isForbiddenCreatorName(document.getElementById('cfg-creator').value)) warnEl.classList.remove('hidden');
-      else warnEl.classList.add('hidden');
-    }
-
-    function getShareUrl(code) {
-      try {
-        if (window.location.origin && window.location.origin !== 'null') {
-          return `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(code)}`;
-        }
-      } catch (e) {}
-      return `https://haneigame.online/?code=${encodeURIComponent(code)}`;
-    }
-
-    function shareGameUrl(code, title) {
-      const url = getShareUrl(code);
-      copyTextToClipboard(url, `「${title || code}」の直リンクURLをコピーしました！`);
-    }
-
-    function shareCurrentPlayGame() {
-      if (activeGameSourceData && activeGameSourceData.code) {
-        shareGameUrl(activeGameSourceData.code, activeGameSourceData.title);
+      const input = document.getElementById('cfg-creator');
+      const msg = document.getElementById('creator-warning-msg');
+      if (!currentUser && containsForbiddenOfficialName(input.value)) {
+        msg.classList.remove('hidden');
+        input.classList.add('border-rose-500');
+        return false;
       }
+      msg.classList.add('hidden');
+      input.classList.remove('border-rose-500');
+      return true;
     }
 
-    function sharePublishedGameUrl() {
-      if (lastPublishedCode) {
-        shareGameUrl(lastPublishedCode, document.getElementById('pub-preview-title').textContent);
-      }
-    }
-
-    // ---------------------------------------------------------
-    // クリア確認チェック（シグネチャ一致判定）
-    // ---------------------------------------------------------
-    function getEditorVerifySignature() {
-      return `${serializeMapGrid(editorGrid)}|${editorConfig.costume}`;
-    }
-
-    function isCurrentEditorVerified() {
-      return editorVerifiedSignature !== null && editorVerifiedSignature === getEditorVerifySignature();
-    }
-
-    function updateEditorVerifyBadge() {
-      const badge = document.getElementById('editor-verify-badge');
-      if (!badge) return;
-      if (isCurrentEditorVerified()) {
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold whitespace-nowrap';
-        badge.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>クリア確認済</span>`;
-      } else {
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-[11px] font-bold whitespace-nowrap';
-        badge.innerHTML = `<i data-lucide="shield-question" class="w-3.5 h-3.5"></i><span>未確認</span>`;
-      }
-      lucide.createIcons();
+    function onHeaderAuthClick() {
+      if (currentUser) switchTab('profile');
+      else openAuthModal('login');
     }
 
     // ---------------------------------------------------------
-    // Undo / Redo（戻す・やり直す）
+    // Undo / Redo & クリア確認バッジ管理
     // ---------------------------------------------------------
-    function pushUndoSnapshot(mapStr) {
-      if (editorUndoStack.length > 0 && editorUndoStack[editorUndoStack.length - 1] === mapStr) return;
-      editorUndoStack.push(mapStr);
-      if (editorUndoStack.length > MAX_UNDO) editorUndoStack.shift();
-      editorRedoStack = [];
+    function cloneGrid(g) {
+      return g.map(r => r.slice());
+    }
+
+    function pushUndoSnapshot() {
+      undoStack.push(cloneGrid(editorGrid));
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
       updateUndoRedoButtons();
+    }
+
+    function undoEditor() {
+      if (undoStack.length === 0) return;
+      redoStack.push(cloneGrid(editorGrid));
+      editorGrid = undoStack.pop();
+      markMapModified();
+      updateUndoRedoButtons();
+      renderEditorCanvas();
+      showToast('1つ前に戻しました', 'info');
+    }
+
+    function redoEditor() {
+      if (redoStack.length === 0) return;
+      undoStack.push(cloneGrid(editorGrid));
+      editorGrid = redoStack.pop();
+      markMapModified();
+      updateUndoRedoButtons();
+      renderEditorCanvas();
+      showToast('やり直しました', 'info');
     }
 
     function updateUndoRedoButtons() {
       const u = document.getElementById('btn-undo');
       const r = document.getElementById('btn-redo');
-      if (u) u.disabled = editorUndoStack.length === 0;
-      if (r) r.disabled = editorRedoStack.length === 0;
+      if (u) u.disabled = undoStack.length === 0;
+      if (r) r.disabled = redoStack.length === 0;
     }
 
-    function undoEditor() {
-      if (editorUndoStack.length === 0) return;
-      editorRedoStack.push(serializeMapGrid(editorGrid));
-      const prev = editorUndoStack.pop();
-      editorGrid = parseMapString(prev);
-      updateUndoRedoButtons();
-      updateEditorVerifyBadge();
+    function markMapModified() {
+      if (isCurrentMapVerified) {
+        isCurrentMapVerified = false;
+        updateVerifyBadgeUI();
+      }
       scheduleAutosave();
-      renderEditorCanvas();
     }
 
-    function redoEditor() {
-      if (editorRedoStack.length === 0) return;
-      editorUndoStack.push(serializeMapGrid(editorGrid));
-      const next = editorRedoStack.pop();
-      editorGrid = parseMapString(next);
-      updateUndoRedoButtons();
-      updateEditorVerifyBadge();
-      scheduleAutosave();
-      renderEditorCanvas();
+    function updateVerifyBadgeUI() {
+      const badge = document.getElementById('editor-verify-badge');
+      if (!badge) return;
+      if (isCurrentMapVerified) {
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold whitespace-nowrap';
+        badge.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>クリア確認済</span>`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-[11px] font-bold whitespace-nowrap';
+        badge.innerHTML = `<i data-lucide="shield-question" class="w-3.5 h-3.5"></i><span>未クリア確認</span>`;
+      }
+      lucide.createIcons();
     }
 
     // ---------------------------------------------------------
-    // 下書き保存（自動保存 ＋ 手動3スロット）
+    // 自動保存 & 手動下書き（最大3枠）
     // ---------------------------------------------------------
     function scheduleAutosave() {
-      if (editingGameCode) return; // 投稿済み編集中は新規下書き自動保存を上書きしない
       clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(() => {
-        try {
-          const data = getCurrentEditorGameData();
-          data.savedAt = Date.now();
-          localStorage.setItem(KEY_AUTOSAVE, JSON.stringify(data));
-          const lbl = document.getElementById('autosave-status-text');
-          if (lbl) {
-            lbl.classList.remove('hidden');
-            lbl.textContent = `自動保存 ${new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}`;
-          }
-        } catch (e) {}
-      }, 700);
+      autosaveTimer = setTimeout(() => saveAutosaveNow(), 600);
     }
 
-    function checkAutosaveOnBoot() {
+    function saveAutosaveNow() {
+      try {
+        const data = getCurrentEditorGameData();
+        const payload = {
+          ...data,
+          verified: isCurrentMapVerified,
+          editingGameCode,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(KEY_AUTOSAVE, JSON.stringify(payload));
+        const st = document.getElementById('autosave-status-text');
+        if (st) {
+          st.classList.remove('hidden');
+          const d = new Date();
+          st.textContent = `自動保存 ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+        }
+      } catch (e) {}
+    }
+
+    function checkAutosaveBannerOnStartup() {
       try {
         const raw = localStorage.getItem(KEY_AUTOSAVE);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (!parsed || !parsed.map) return;
-        const emptyStr = serializeMapGrid(createEmptyStageGrid());
-        if (parsed.map === emptyStr && !parsed.title) return;
-        const dt = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-        document.getElementById('autosave-banner-text').textContent = `前回の自動保存があります${parsed.title ? `「${parsed.title}」` : ''} (${dt})`;
+        const dt = new Date(parsed.savedAt || Date.now());
+        const timeStr = `${dt.getMonth()+1}/${dt.getDate()} ${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}`;
+        const label = parsed.title ? `「${parsed.title}」` : '無題のコース';
+        document.getElementById('autosave-banner-text').textContent = `前回の自動保存データ ${label} (${timeStr}) があります`;
         document.getElementById('autosave-banner').classList.remove('hidden');
       } catch (e) {}
     }
@@ -3415,9 +3584,9 @@
         const raw = localStorage.getItem(KEY_AUTOSAVE);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        pushUndoSnapshot(serializeMapGrid(editorGrid));
-        loadGameIntoEditor(parsed, { editMode: false });
+        loadGameDataIntoEditor(parsed);
         document.getElementById('autosave-banner').classList.add('hidden');
+        showToast('自動保存データを復元しました', 'success');
       } catch (e) {
         showToast('復元に失敗しました', 'error');
       }
@@ -3427,12 +3596,29 @@
       document.getElementById('autosave-banner').classList.add('hidden');
     }
 
-    function getDraftSlots() {
+    function loadGameDataIntoEditor(data) {
+      pushUndoSnapshot();
+      editorGrid = parseMapString(data.map);
+      document.getElementById('cfg-title').value = data.title || '';
+      document.getElementById('cfg-desc').value = data.desc || '';
+      editorTags = Array.isArray(data.tags) ? data.tags.slice(0, 5) : [];
+      renderEditorTags();
+
+      const cfg = data.config || {};
+      selectedCostume = cfg.costume || 'runner';
+      selectCostume(selectedCostume, true);
+      document.getElementById('cfg-theme').value = cfg.theme || 'dayout';
+      document.getElementById('cfg-bgm').value = cfg.bgm || 'adventure';
+
+      isCurrentMapVerified = !!data.verified;
+      updateVerifyBadgeUI();
+      renderEditorCanvas();
+    }
+
+    function readDraftSlots() {
       try {
-        const raw = localStorage.getItem(KEY_DRAFTS);
-        const arr = raw ? JSON.parse(raw) : [null, null, null];
-        while (arr.length < 3) arr.push(null);
-        return arr.slice(0, 3);
+        const arr = JSON.parse(localStorage.getItem(KEY_DRAFTS) || '[]');
+        return [arr[0] || null, arr[1] || null, arr[2] || null];
       } catch (e) {
         return [null, null, null];
       }
@@ -3450,66 +3636,76 @@
 
     function renderDraftSlots() {
       const container = document.getElementById('draft-slots-container');
-      const slots = getDraftSlots();
+      const slots = readDraftSlots();
       container.innerHTML = '';
 
       slots.forEach((slot, idx) => {
-        const box = document.createElement('div');
-        box.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3';
-        if (slot) {
-          const dt = slot.savedAt ? new Date(slot.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-          box.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <canvas class="draft-thumb-${idx} w-20 h-10 rounded border border-slate-700 shrink-0" width="120" height="60"></canvas>
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-white truncate">枠${idx + 1}: ${escapeHtml(slot.title || '無題の下書き')}</div>
-                <div class="text-[10px] text-slate-400">保存: ${escapeHtml(dt)}</div>
+        const card = document.createElement('div');
+        card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center gap-3';
+
+        if (slot && slot.map) {
+          const dt = new Date(slot.savedAt || Date.now());
+          const ts = `${dt.getMonth()+1}/${dt.getDate()} ${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}`;
+          card.innerHTML = `
+            <canvas class="draft-thumb w-24 aspect-[2/1] rounded-lg border border-slate-700 shrink-0" width="144" height="72"></canvas>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="text-xs font-extrabold text-white truncate">枠${idx + 1}: ${escapeHtml(slot.title || '無題のコース')}</div>
+              <div class="text-[10px] text-slate-400">保存: ${ts} ${slot.verified ? '・✅クリア確認済' : ''}</div>
+              <div class="flex items-center gap-1.5 pt-1 flex-wrap">
+                <button type="button" onclick="loadDraftFromSlot(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">読み込む</button>
+                <button type="button" onclick="saveDraftToSlot(${idx})" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold">上書き保存</button>
+                <button type="button" onclick="deleteDraftSlot(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 text-[10px] font-bold">削除</button>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="loadDraftSlot(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">読込</button>
-              <button type="button" onclick="saveDraftSlot(${idx})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">上書</button>
-              <button type="button" onclick="deleteDraftSlot(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900 text-rose-300 text-xs font-bold transition">削除</button>
+          `;
+          setTimeout(() => {
+            GameRenderer.renderThumbnail(card.querySelector('.draft-thumb'), slot.map, slot.config?.theme || 'dayout', slot.config?.costume || 'runner');
+          }, 0);
+        } else {
+          card.innerHTML = `
+            <div class="w-24 aspect-[2/1] rounded-lg border border-dashed border-slate-700 flex items-center justify-center text-[10px] text-slate-500 shrink-0">空き枠</div>
+            <div class="flex-1 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-400">下書き枠 ${idx + 1}</span>
+              <button type="button" onclick="saveDraftToSlot(${idx})" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold whitespace-nowrap">ここに保存</button>
             </div>
           `;
-          container.appendChild(box);
-          const th = box.querySelector(`.draft-thumb-${idx}`);
-          GameRenderer.renderThumbnail(th, slot.map, slot.config?.theme || 'dayout', slot.config?.costume || 'runner');
-        } else {
-          box.innerHTML = `
-            <div class="text-xs font-bold text-slate-500">枠${idx + 1}: （空きスロット）</div>
-            <button type="button" onclick="saveDraftSlot(${idx})" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">ここに保存</button>
-          `;
-          container.appendChild(box);
         }
+        container.appendChild(card);
       });
     }
 
-    function saveDraftSlot(idx) {
-      const slots = getDraftSlots();
+    function saveDraftToSlot(idx) {
+      const slots = readDraftSlots();
       const data = getCurrentEditorGameData();
-      data.savedAt = Date.now();
-      slots[idx] = data;
+      slots[idx] = { ...data, verified: isCurrentMapVerified, savedAt: Date.now() };
       try {
         localStorage.setItem(KEY_DRAFTS, JSON.stringify(slots));
         showToast(`下書き枠${idx + 1}に保存しました！`, 'success');
         renderDraftSlots();
       } catch (e) {
-        showToast('保存容量エラーです', 'error');
+        showToast('ブラウザの保存容量が足りません', 'error');
       }
     }
 
-    function loadDraftSlot(idx) {
-      const slots = getDraftSlots();
+    function loadDraftFromSlot(idx) {
+      const slots = readDraftSlots();
       const slot = slots[idx];
       if (!slot) return;
-      pushUndoSnapshot(serializeMapGrid(editorGrid));
-      loadGameIntoEditor(slot, { editMode: false });
-      closeDraftModal();
+      openConfirmModal(
+        `下書き枠${idx + 1}を読み込み`,
+        '現在のエディタ内容が上書きされます（Ctrl+Zで戻せます）。読み込みますか？',
+        () => {
+          cancelEditMode(false);
+          loadGameDataIntoEditor(slot);
+          closeDraftModal();
+          showToast(`下書き枠${idx + 1}を読み込みました`, 'success');
+        },
+        '読み込む'
+      );
     }
 
     function deleteDraftSlot(idx) {
-      const slots = getDraftSlots();
+      const slots = readDraftSlots();
       slots[idx] = null;
       localStorage.setItem(KEY_DRAFTS, JSON.stringify(slots));
       renderDraftSlots();
@@ -3517,248 +3713,30 @@
     }
 
     // ---------------------------------------------------------
-    // 編集モード（投稿済みコースの上書き更新）
+    // 投稿済みゲームの上書き編集モード
     // ---------------------------------------------------------
-    function enterEditMode(gameObj) {
-      editingGameCode = gameObj.code;
-      editingGameOriginal = gameObj;
-      document.getElementById('edit-mode-label').textContent = `「${gameObj.title}」 (#${gameObj.code})`;
+    function editMyGame(code) {
+      const g = allGamesCache.find(x => x.code === code);
+      if (!g) return;
+      editingGameCode = g.code;
+      loadGameDataIntoEditor(g);
+      document.getElementById('edit-mode-label').textContent = `「${g.title}」(${g.code})`;
       document.getElementById('edit-mode-banner').classList.remove('hidden');
-      document.getElementById('editor-publish-btn-label').textContent = '上書き更新する';
-      document.getElementById('editor-publish-btn').classList.replace('bg-indigo-600', 'bg-amber-600');
-      document.getElementById('editor-publish-btn').classList.replace('hover:bg-indigo-500', 'hover:bg-amber-500');
+      document.getElementById('editor-publish-btn-label').textContent = '変更を上書き更新';
+      switchTab('editor');
+      showToast(`コース ${g.code} を編集モードで開きました`, 'info');
     }
 
-    function cancelEditMode() {
+    function cancelEditMode(showNotice = true) {
       editingGameCode = null;
-      editingGameOriginal = null;
       document.getElementById('edit-mode-banner').classList.add('hidden');
       document.getElementById('editor-publish-btn-label').textContent = '公開してコード発行';
-      document.getElementById('editor-publish-btn').classList.replace('bg-amber-600', 'bg-indigo-600');
-      document.getElementById('editor-publish-btn').classList.replace('hover:bg-amber-500', 'hover:bg-indigo-500');
+      if (showNotice) showToast('新規作成モードに戻りました', 'info');
     }
 
     // ---------------------------------------------------------
-    // 仮想ゲームパッドサイズ切替
+    // 認証モーダル & ログイン処理
     // ---------------------------------------------------------
-    function setPadSize(size) {
-      try { localStorage.setItem(KEY_PAD_SIZE, size); } catch (e) {}
-      document.querySelectorAll('.pad-size-btn').forEach(btn => {
-        btn.className = btn.dataset.padsize === size
-          ? 'pad-size-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white'
-          : 'pad-size-btn px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-400 hover:text-white';
-      });
-      const dirs = document.querySelectorAll('.pad-btn-dir');
-      const acts = document.querySelectorAll('.pad-btn-act');
-      const jmps = document.querySelectorAll('.pad-btn-jmp');
-      if (size === 'sm') {
-        dirs.forEach(el => el.className = 'touch-pad-btn pad-btn-dir rounded-xl bg-slate-800 active:bg-indigo-600 border border-slate-700 font-bold text-white flex items-center justify-center w-10 h-9 text-xs');
-        acts.forEach(el => el.className = 'touch-pad-btn pad-btn-act rounded-xl bg-rose-900/70 active:bg-rose-600 border border-rose-700 font-bold text-[10px] text-white whitespace-nowrap px-2 h-9');
-        jmps.forEach(el => el.className = 'touch-pad-btn pad-btn-jmp rounded-xl bg-emerald-700 active:bg-emerald-500 border border-emerald-500 font-bold text-[10px] text-white whitespace-nowrap px-3 h-9');
-      } else if (size === 'lg') {
-        dirs.forEach(el => el.className = 'touch-pad-btn pad-btn-dir rounded-xl bg-slate-800 active:bg-indigo-600 border border-slate-700 font-bold text-white flex items-center justify-center w-16 h-14 text-lg');
-        acts.forEach(el => el.className = 'touch-pad-btn pad-btn-act rounded-xl bg-rose-900/70 active:bg-rose-600 border border-rose-700 font-bold text-sm text-white whitespace-nowrap px-4 h-14');
-        jmps.forEach(el => el.className = 'touch-pad-btn pad-btn-jmp rounded-xl bg-emerald-700 active:bg-emerald-500 border border-emerald-500 font-bold text-sm text-white whitespace-nowrap px-6 h-14');
-      } else {
-        dirs.forEach(el => el.className = 'touch-pad-btn pad-btn-dir rounded-xl bg-slate-800 active:bg-indigo-600 border border-slate-700 font-bold text-white flex items-center justify-center w-12 h-11');
-        acts.forEach(el => el.className = 'touch-pad-btn pad-btn-act rounded-xl bg-rose-900/70 active:bg-rose-600 border border-rose-700 font-bold text-xs text-white whitespace-nowrap px-3 h-11');
-        jmps.forEach(el => el.className = 'touch-pad-btn pad-btn-jmp rounded-xl bg-emerald-700 active:bg-emerald-500 border border-emerald-500 font-bold text-xs text-white whitespace-nowrap px-4 h-11');
-      }
-    }
-
-    // ---------------------------------------------------------
-    // クリア済み王冠記録（ログイン時はFirestore + ゲスト時はlocalStorage）
-    // ---------------------------------------------------------
-    function loadLocalClearedCodes() {
-      try {
-        const raw = localStorage.getItem(KEY_CLEARED);
-        const arr = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(arr)) arr.forEach(c => myClearedCodes.add(c));
-      } catch (e) {}
-    }
-
-    function saveLocalClearedCodes() {
-      try {
-        localStorage.setItem(KEY_CLEARED, JSON.stringify(Array.from(myClearedCodes)));
-      } catch (e) {}
-    }
-
-    async function syncMyClearedGamesFromFirestore() {
-      if (!currentUser || !db) return;
-      try {
-        const snap = await db.collection('users').doc(currentUser.uid).collection('clearedGames').get();
-        snap.forEach(doc => myClearedCodes.add(doc.id));
-        saveLocalClearedCodes();
-      } catch (e) {}
-    }
-
-    async function recordGameCleared(code) {
-      if (!code) return;
-      const isNewClear = !myClearedCodes.has(code);
-      myClearedCodes.add(code);
-      saveLocalClearedCodes();
-
-      if (currentUser && db) {
-        try {
-          await db.collection('users').doc(currentUser.uid).collection('clearedGames').doc(code).set({
-            clearedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        } catch (e) {}
-      }
-
-      if (isNewClear) {
-        applyGameFilter();
-        if (currentUser) updateAuthUI();
-      }
-    }
-
-    // ---------------------------------------------------------
-    // プレイ回数 / クリア回数の安全なインクリメント
-    // ---------------------------------------------------------
-    async function incrementGameCounter(code, fieldName) {
-      if (!code || !db) return;
-      const target = cachedGamesList.find(g => g.code === code) || BUILTIN_DEMOS[code];
-      if (!target) return;
-
-      // ローカル表示を即時更新
-      target[fieldName] = (Number(target[fieldName]) || 0) + 1;
-      updatePlayStatsLabel(target);
-
-      try {
-        const ref = db.collection('games').doc(code);
-        await db.runTransaction(async (tx) => {
-          const snap = await tx.get(ref);
-          if (!snap.exists) return; // 未登録公式デモはFirestore書き込みをスキップ
-          const cur = Number(snap.data()[fieldName]) || 0;
-          const upd = {};
-          upd[fieldName] = cur + 1;
-          tx.update(ref, upd);
-        });
-      } catch (err) {
-        // 旧Firestoreルールでもプレイ体験を壊さない
-        console.debug(`カウンター(${fieldName})更新スキップ:`, err.code || err.message);
-      }
-    }
-
-    function formatClearRateText(gameObj) {
-      const plays = Number(gameObj.plays) || 0;
-      const clears = Number(gameObj.clears) || 0;
-      if (plays <= 0) return 'まだ挑戦者なし';
-      const pct = Math.min(100, Math.round((clears / plays) * 100));
-      return `▶${plays}回・クリア率 ${pct}%`;
-    }
-
-    function updatePlayStatsLabel(gameObj) {
-      const el = document.getElementById('play-stats-label');
-      if (!el || !gameObj || !gameObj.code) return;
-      el.textContent = formatClearRateText(gameObj);
-      el.classList.remove('hidden');
-    }
-
-    // ---------------------------------------------------------
-    // Firebase Auth & プロフィール
-    // ---------------------------------------------------------
-    function initAuthObserver() {
-      initProfileIconSelector();
-      if (!auth) return;
-      auth.onAuthStateChanged(async (user) => {
-        currentUser = user;
-        if (user) {
-          await loadOrCreateMyProfile(user);
-          await Promise.all([syncMyStarredGames(), syncMyClearedGamesFromFirestore()]);
-        } else {
-          currentUserProfile = null;
-          myStarredCodes.clear();
-        }
-        updateAuthUI();
-        applyGameFilter();
-      });
-    }
-
-    function initProfileIconSelector() {
-      const grid = document.getElementById('profile-icon-grid');
-      if (!grid) return;
-      grid.innerHTML = '';
-      PROFILE_ICONS.forEach(ic => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = ic;
-        btn.dataset.icon = ic;
-        btn.className = 'prof-icon-opt text-xl py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:border-indigo-400 transition';
-        btn.onclick = () => selectProfileIcon(ic);
-        grid.appendChild(btn);
-      });
-    }
-
-    function selectProfileIcon(icon) {
-      selectedProfileIcon = icon;
-      document.querySelectorAll('.prof-icon-opt').forEach(btn => {
-        btn.className = btn.dataset.icon === icon
-          ? 'prof-icon-opt text-xl py-1.5 rounded-xl border-2 border-indigo-500 bg-indigo-500/20 transition'
-          : 'prof-icon-opt text-xl py-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:border-slate-500 transition';
-      });
-    }
-
-    async function loadOrCreateMyProfile(user) {
-      if (!db || !user) return;
-      try {
-        const docRef = db.collection('users').doc(user.uid);
-        const snap = await docRef.get();
-        if (snap.exists) {
-          currentUserProfile = snap.data();
-        } else {
-          let defaultName = (user.displayName || (user.email ? user.email.split('@')[0] : '新人職人')).replace(/公式/g, '').trim().slice(0, 30) || '新人職人';
-          const initProfile = { name: defaultName, bio: 'よろしくお願いします！', icon: '🛠️', updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-          await docRef.set(initProfile);
-          currentUserProfile = initProfile;
-        }
-        usersCache.set(user.uid, currentUserProfile);
-      } catch (e) {
-        currentUserProfile = { name: (user.displayName || '職人').replace(/公式/g, '').slice(0, 30) || '職人', bio: '', icon: '🛠️' };
-      }
-    }
-
-    function updateAuthUI() {
-      const iconEl = document.getElementById('header-user-icon');
-      const labelEl = document.getElementById('header-user-label');
-      const editorBadge = document.getElementById('editor-auth-badge');
-      const guestView = document.getElementById('profile-guest-view');
-      const memberView = document.getElementById('profile-member-view');
-
-      if (currentUser && currentUserProfile) {
-        iconEl.textContent = currentUserProfile.icon || '🛠️';
-        labelEl.textContent = currentUserProfile.name || '職人';
-        editorBadge.textContent = `職人: ${currentUserProfile.name}`;
-        editorBadge.className = 'text-[10px] font-bold text-emerald-400';
-
-        const creatorInput = document.getElementById('cfg-creator');
-        if (creatorInput && (creatorInput.value === '名無しのクリエイター' || !creatorInput.value.trim())) {
-          creatorInput.value = currentUserProfile.name;
-          validateCreatorNameInput();
-        }
-        guestView.classList.add('hidden');
-        memberView.classList.remove('hidden');
-        document.getElementById('prof-name-input').value = currentUserProfile.name || '';
-        document.getElementById('prof-bio-input').value = currentUserProfile.bio || '';
-        document.getElementById('prof-email-label').textContent = currentUser.email || 'Googleアカウント連携';
-        document.getElementById('my-stat-clears').textContent = `👑${myClearedCodes.size}`;
-        selectProfileIcon(currentUserProfile.icon || '🛠️');
-        renderMyProfileGames();
-      } else {
-        iconEl.textContent = '👤';
-        labelEl.textContent = 'ログイン';
-        editorBadge.textContent = 'ゲスト投稿';
-        editorBadge.className = 'text-[10px] font-bold text-slate-400';
-        guestView.classList.remove('hidden');
-        memberView.classList.add('hidden');
-      }
-    }
-
-    function onHeaderAuthClick() {
-      if (currentUser) switchTab('profile');
-      else openAuthModal('login');
-    }
-
     function openAuthModal(mode = 'login') {
       switchAuthMode(mode);
       document.getElementById('auth-error-msg').classList.add('hidden');
@@ -3766,380 +3744,665 @@
       lucide.createIcons();
     }
 
-    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
 
     function switchAuthMode(mode) {
-      authModalMode = mode;
+      currentAuthMode = mode;
       const loginTab = document.getElementById('auth-tab-login');
       const signupTab = document.getElementById('auth-tab-signup');
       const nameBox = document.getElementById('auth-signup-name-box');
       const submitBtn = document.getElementById('auth-submit-btn');
+
       if (mode === 'signup') {
         signupTab.className = 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
         loginTab.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
         nameBox.classList.remove('hidden');
-        submitBtn.textContent = '職人アカウントを登録する';
+        submitBtn.textContent = 'アカウントを作成して始める';
       } else {
         loginTab.className = 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
         signupTab.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
         nameBox.classList.add('hidden');
         submitBtn.textContent = 'ログインする';
       }
+      document.getElementById('auth-error-msg').classList.add('hidden');
+    }
+
+    function formatAuthErrorMessage(err) {
+      const code = err?.code || '';
+      if (code === 'auth/email-already-in-use') return 'このメールアドレスは既に登録されています。';
+      if (code === 'auth/invalid-email') return 'メールアドレスの形式が正しくありません。';
+      if (code === 'auth/weak-password') return 'パスワードは6文字以上にしてください。';
+      if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'メールアドレスまたはパスワードが間違っています。';
+      if (code === 'auth/popup-closed-by-user') return 'ログインウィンドウが閉じられました。';
+      if (code === 'auth/operation-not-allowed') return 'Firebaseコンソールでこの認証方法を有効にしてください。';
+      return '認証エラー: ' + (err?.message || '失敗しました');
     }
 
     async function loginWithGoogle() {
-      if (!auth) { showToast('Firebase認証が初期化されていません', 'error'); return; }
+      const errEl = document.getElementById('auth-error-msg');
+      errEl.classList.add('hidden');
+      if (!auth) return;
       try {
-        await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
         closeAuthModal();
         showToast('Googleアカウントでログインしました！', 'success');
-      } catch (err) {
-        const errEl = document.getElementById('auth-error-msg');
-        errEl.textContent = `ログイン失敗: ${err.message}`;
+      } catch (e) {
+        errEl.textContent = formatAuthErrorMessage(e);
         errEl.classList.remove('hidden');
       }
     }
 
     async function submitEmailAuth(e) {
       e.preventDefault();
-      if (!auth) return;
+      const errEl = document.getElementById('auth-error-msg');
+      errEl.classList.add('hidden');
       const email = document.getElementById('auth-email-input').value.trim();
       const password = document.getElementById('auth-pass-input').value;
-      const rawName = document.getElementById('auth-name-input').value.trim();
-      const errEl = document.getElementById('auth-error-msg');
-      const btn = document.getElementById('auth-submit-btn');
-      errEl.classList.add('hidden');
+      const submitBtn = document.getElementById('auth-submit-btn');
 
-      if (authModalMode === 'signup') {
-        if (!rawName || isForbiddenCreatorName(rawName)) {
-          errEl.textContent = !rawName ? '職人名を入力してください。' : '「公式」を含む名前は使用できません。';
-          errEl.classList.remove('hidden');
-          return;
-        }
-      }
-      btn.disabled = true; btn.classList.add('opacity-60');
+      if (!auth) return;
+      submitBtn.disabled = true;
       try {
-        if (authModalMode === 'signup') {
+        if (currentAuthMode === 'signup') {
+          const name = document.getElementById('auth-name-input').value.trim() || '名無しの職人';
+          if (containsForbiddenOfficialName(name)) {
+            errEl.textContent = '「公式」を含む職人名は使用できません。';
+            errEl.classList.remove('hidden');
+            submitBtn.disabled = false;
+            return;
+          }
           const cred = await auth.createUserWithEmailAndPassword(email, password);
-          const initProf = { name: rawName.slice(0, 30), bio: 'よろしくお願いします！', icon: '🛠️', updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-          if (db) await db.collection('users').doc(cred.user.uid).set(initProf);
-          currentUserProfile = initProf;
-          closeAuthModal();
-          showToast(`ようこそ、${initProf.name}さん！`, 'success');
+          await cred.user.updateProfile({ displayName: name });
+          if (db) {
+            await db.collection('users').doc(cred.user.uid).set({
+              displayName: name.slice(0, 30),
+              bio: 'よろしくお願いします！',
+              icon: '🛠️',
+              email: email,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }
+          showToast('職人アカウントを登録しました！', 'success');
         } else {
           await auth.signInWithEmailAndPassword(email, password);
-          closeAuthModal();
           showToast('ログインしました！', 'success');
         }
+        closeAuthModal();
       } catch (err) {
-        let msg = err.message;
-        if (err.code === 'auth/email-already-in-use') msg = 'このメールアドレスは既に登録されています。';
-        else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') msg = 'メールアドレスまたはパスワードが正しくありません。';
-        else if (err.code === 'auth/weak-password') msg = 'パスワードは6文字以上で設定してください。';
-        errEl.textContent = msg;
+        errEl.textContent = formatAuthErrorMessage(err);
         errEl.classList.remove('hidden');
       } finally {
-        btn.disabled = false; btn.classList.remove('opacity-60');
+        submitBtn.disabled = false;
       }
     }
 
-    async function handleLogout() {
-      if (!auth) return;
-      await auth.signOut();
-      filterStarredOnly = false;
-      updateSortAndFilterButtons();
-      cancelEditMode();
-      showToast('ログアウトしました', 'info');
+    function handleLogout() {
+      openConfirmModal('ログアウト確認', 'アカウントからログアウトしますか？', async () => {
+        if (auth) await auth.signOut();
+        cancelEditMode(false);
+        showToast('ログアウトしました', 'info');
+      }, 'ログアウト', true);
+    }
+
+    // ---------------------------------------------------------
+    // マイ職人プロフィール画面
+    // ---------------------------------------------------------
+    function initProfileIcons() {
+      const grid = document.getElementById('profile-icon-grid');
+      grid.innerHTML = '';
+      PROFILE_ICONS.forEach(ic => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.icon = ic;
+        btn.textContent = ic;
+        btn.className = 'prof-icon-btn h-9 rounded-lg border border-slate-700 bg-slate-950 hover:border-indigo-400 text-lg transition flex items-center justify-center';
+        btn.onclick = () => selectProfileIcon(ic);
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectProfileIcon(ic) {
+      selectedProfileIcon = ic;
+      document.querySelectorAll('.prof-icon-btn').forEach(btn => {
+        if (btn.dataset.icon === ic) btn.className = 'prof-icon-btn h-9 rounded-lg border-2 border-indigo-500 bg-indigo-500/20 text-lg transition flex items-center justify-center scale-105';
+        else btn.className = 'prof-icon-btn h-9 rounded-lg border border-slate-700 bg-slate-950 hover:border-slate-500 text-lg transition flex items-center justify-center';
+      });
+    }
+
+    function renderProfileTab() {
+      const guestView = document.getElementById('profile-guest-view');
+      const memberView = document.getElementById('profile-member-view');
+      if (!currentUser || !currentProfile) {
+        guestView.classList.remove('hidden');
+        memberView.classList.add('hidden');
+        return;
+      }
+      guestView.classList.add('hidden');
+      memberView.classList.remove('hidden');
+      selectProfileIcon(currentProfile.icon || '🛠️');
+      document.getElementById('prof-name-input').value = currentProfile.displayName || '';
+      document.getElementById('prof-bio-input').value = currentProfile.bio || '';
+      document.getElementById('prof-email-label').textContent = currentUser.email || 'Googleアカウント';
+      renderMyProfileGames();
     }
 
     async function saveMyProfile() {
-      if (!currentUser || !db) return;
+      if (!db || !currentUser) return;
       const name = document.getElementById('prof-name-input').value.trim();
-      const bio = document.getElementById('prof-bio-input').value.trim();
-      if (!name || name.length > 30 || isForbiddenCreatorName(name)) {
-        showToast('有効な職人名（1〜30文字・「公式」不可）を入力してください', 'error');
-        return;
-      }
+      const bio = document.getElementById('prof-bio-input').value.trim().slice(0, 160);
+      if (!name) { showToast('職人名を入力してください', 'error'); return; }
+      if (containsForbiddenOfficialName(name)) { showToast('「公式」を含む名前は使用できません', 'error'); return; }
       const btn = document.getElementById('save-profile-btn');
-      btn.disabled = true; btn.classList.add('opacity-60');
+      btn.disabled = true;
       try {
-        const updated = { name: name.slice(0, 30), bio: bio.slice(0, 160), icon: selectedProfileIcon || '🛠️', updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-        await db.collection('users').doc(currentUser.uid).set(updated, { merge: true });
-        currentUserProfile = updated;
-        usersCache.set(currentUser.uid, updated);
-        document.getElementById('cfg-creator').value = updated.name;
+        await db.collection('users').doc(currentUser.uid).set({
+          displayName: name.slice(0, 30),
+          bio: bio,
+          icon: selectedProfileIcon,
+          email: currentUser.email || '',
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        currentProfile.displayName = name.slice(0, 30);
+        currentProfile.bio = bio;
+        currentProfile.icon = selectedProfileIcon;
+        if (!editingGameCode) document.getElementById('cfg-creator').value = currentProfile.displayName;
         updateAuthUI();
-        showToast('職人プロフィールを保存しました！', 'success');
-      } catch (err) {
-        showToast(`保存エラー: ${err.message}`, 'error');
+        showToast('プロフィールを保存しました！', 'success');
+      } catch (e) {
+        showToast('保存に失敗しました: ' + (e?.message || ''), 'error');
       } finally {
-        btn.disabled = false; btn.classList.remove('opacity-60');
+        btn.disabled = false;
       }
     }
 
-    async function renderMyProfileGames() {
+    function renderMyProfileGames() {
       const grid = document.getElementById('my-games-grid');
-      if (!grid || !currentUser) return;
-      if (cachedGamesList.length === 0) await loadOnlineGames();
-
-      const myGames = cachedGamesList.filter(g => g.creatorId === currentUser.uid);
-      const totalStars = myGames.reduce((sum, g) => sum + (Number(g.stars) || 0), 0);
-
+      if (!currentUser) return;
+      const myGames = allGamesCache.filter(g => g.creatorId === currentUser.uid);
+      const totalStars = myGames.reduce((sum, g) => sum + (Number(g.starsCount) || 0), 0);
       document.getElementById('my-stat-games').textContent = myGames.length;
       document.getElementById('my-stat-stars').textContent = `★${totalStars}`;
       document.getElementById('my-stat-clears').textContent = `👑${myClearedCodes.size}`;
 
       grid.innerHTML = '';
       if (myGames.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2"><p class="text-sm font-bold text-slate-300">まだ投稿したゲームがありません。</p><p class="text-xs text-slate-400">「つくる」タブからステージを公開してみよう！</p></div>`;
+        grid.innerHTML = `<div class="col-span-full bg-slate-900/50 border border-dashed border-slate-700 rounded-2xl p-8 text-center text-xs text-slate-400">まだ投稿したゲームがありません。「つくる」から公開してみよう！</div>`;
         return;
       }
-      myGames.forEach(g => grid.appendChild(createGameCardElement(g, { showDeleteButton: true, showEditButton: true })));
+      myGames.forEach(g => grid.appendChild(createGameCardElement(g, { showEditButton: true })));
       lucide.createIcons();
     }
 
-    async function deleteMyGame(code, title) {
-      if (!currentUser || !db) return;
-      openConfirmModal(
-        'ゲームの削除確認',
-        `「${title}」(#${code}) をオンラインから削除しますか？この操作は取り消せません。`,
-        async () => {
-          try {
-            await db.collection('games').doc(code).delete();
-            cachedGamesList = cachedGamesList.filter(g => g.code !== code);
-            if (editingGameCode === code) cancelEditMode();
-            showToast(`「${title}」を削除しました`, 'info');
-            renderMyProfileGames();
-            applyGameFilter();
-          } catch (err) {
-            showToast('削除に失敗しました（ルール設定を確認してください）', 'error');
-          }
-        },
-        '削除する', true
-      );
-    }
+    // ---------------------------------------------------------
+    // 他の職人のプロフィールモーダル
+    // ---------------------------------------------------------
+    async function openCreatorProfileModal(uid, fallbackName = '職人') {
+      creatorModalUid = uid;
+      document.getElementById('cm-name').textContent = fallbackName;
+      document.getElementById('cm-bio').textContent = '読み込み中...';
+      document.getElementById('cm-icon').textContent = '🛠️';
 
-    async function openCreatorProfileModal(creatorId, fallbackCreatorName) {
-      const modal = document.getElementById('creator-modal');
-      const iconEl = document.getElementById('cm-icon');
-      const nameEl = document.getElementById('cm-name');
+      const isOfficial = uid === 'official_haneigame' || fallbackName === 'haneigame公式';
       const badgeEl = document.getElementById('cm-badge');
-      const bioEl = document.getElementById('cm-bio');
-      const gridEl = document.getElementById('cm-games-grid');
-
-      let profile = null;
-      if (creatorId && creatorId !== 'official') {
-        if (usersCache.has(creatorId)) profile = usersCache.get(creatorId);
-        else if (db) {
-          try {
-            const snap = await db.collection('users').doc(creatorId).get();
-            if (snap.exists) { profile = snap.data(); usersCache.set(creatorId, profile); }
-          } catch (e) {}
-        }
-      }
-
-      const creatorGames = (creatorId && creatorId !== 'official')
-        ? cachedGamesList.filter(g => g.creatorId === creatorId)
-        : cachedGamesList.filter(g => (g.creator || '') === fallbackCreatorName);
-      const totalStars = creatorGames.reduce((sum, g) => sum + (Number(g.stars) || 0), 0);
-
-      if (creatorId === 'official' || fallbackCreatorName === 'haneigame公式') {
-        iconEl.textContent = '👑'; nameEl.textContent = 'haneigame公式';
+      if (isOfficial) {
+        document.getElementById('cm-icon').textContent = '👑';
+        document.getElementById('cm-name').textContent = 'haneigame公式';
+        document.getElementById('cm-bio').textContent = 'haneigame運営による公式サンプル＆新ギミック紹介コースです！';
         badgeEl.textContent = '公式アカウント';
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-        bioEl.textContent = 'haneigameの公式デモステージ集です。改造ベースとしても自由に遊べます！';
-      } else if (profile) {
-        iconEl.textContent = profile.icon || '🛠️'; nameEl.textContent = profile.name || fallbackCreatorName || '職人';
-        badgeEl.textContent = '認証職人';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else if (uid && !uid.startsWith('guest_')) {
+        badgeEl.textContent = '登録職人';
         badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
-        bioEl.textContent = profile.bio || 'よろしくお願いします！';
+        if (db) {
+          try {
+            const snap = await db.collection('users').doc(uid).get();
+            if (snap.exists) {
+              const p = snap.data();
+              document.getElementById('cm-icon').textContent = p.icon || '🛠️';
+              document.getElementById('cm-name').textContent = p.displayName || fallbackName;
+              document.getElementById('cm-bio').textContent = p.bio || '自己紹介はまだありません。';
+            } else {
+              document.getElementById('cm-bio').textContent = '自己紹介はまだ設定されていません。';
+            }
+          } catch (e) {
+            document.getElementById('cm-bio').textContent = 'プロフィールを読み込めませんでした。';
+          }
+        }
       } else {
-        iconEl.textContent = '🎮'; nameEl.textContent = fallbackCreatorName || '名無しのクリエイター';
-        badgeEl.textContent = 'ゲスト投稿';
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
-        bioEl.textContent = 'ゲスト投稿された作品一覧です。';
+        document.getElementById('cm-icon').textContent = '👤';
+        document.getElementById('cm-bio').textContent = 'ゲスト投稿のクリエイターです。';
+        badgeEl.textContent = 'ゲスト職人';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600';
       }
 
-      document.getElementById('cm-count').textContent = creatorGames.length;
+      const games = allGamesCache.filter(g => (uid && g.creatorId === uid) || (!uid && g.creator === fallbackName));
+      const totalStars = games.reduce((sum, g) => sum + (Number(g.starsCount) || 0), 0);
+      document.getElementById('cm-count').textContent = games.length;
       document.getElementById('cm-stars').textContent = `★ ${totalStars}`;
-      gridEl.innerHTML = '';
-      if (creatorGames.length === 0) gridEl.innerHTML = '<p class="text-xs text-slate-400 col-span-full py-4 text-center">投稿ゲームが見つかりませんでした。</p>';
-      else creatorGames.forEach(g => gridEl.appendChild(createGameCardElement(g, { onAfterPlay: closeCreatorModal, onAfterRemix: closeCreatorModal })));
-      modal.classList.remove('hidden');
+
+      const grid = document.getElementById('cm-games-grid');
+      grid.innerHTML = '';
+      if (games.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6">投稿ゲームはありません</div>`;
+      } else {
+        games.forEach(g => grid.appendChild(createGameCardElement(g)));
+      }
+      document.getElementById('creator-modal').classList.remove('hidden');
       lucide.createIcons();
     }
-
-    function closeCreatorModal() { document.getElementById('creator-modal').classList.add('hidden'); }
 
     function openCreatorFromPlayModal() {
       if (!activeGameSourceData) return;
-      const cid = activeGameSourceData.creatorId || null;
-      const cname = activeGameSourceData.creator || '匿名';
+      if (isTestPlaySession) return;
       closePlayModal();
-      openCreatorProfileModal(cid, cname);
+      openCreatorProfileModal(activeGameSourceData.creatorId || '', activeGameSourceData.creator || '名無しのクリエイター');
+    }
+
+    function closeCreatorModal() {
+      document.getElementById('creator-modal').classList.add('hidden');
     }
 
     // ---------------------------------------------------------
     // スター機能
     // ---------------------------------------------------------
-    async function syncMyStarredGames() {
-      myStarredCodes.clear();
-      if (!currentUser || !db) return;
-      await Promise.all(cachedGamesList.map(async (g) => {
-        try {
-          const s = await db.collection('games').doc(g.code).collection('starredBy').doc(currentUser.uid).get();
-          if (s.exists) myStarredCodes.add(g.code);
-        } catch (e) {}
-      }));
-    }
-
-    async function toggleGameStar(code) {
-      if (!currentUser) { showToast('星をつけるにはログインが必要です！', 'info'); openAuthModal('login'); return; }
+    async function toggleStar(code, event) {
+      if (event) event.stopPropagation();
+      if (!currentUser) {
+        showToast('星をつけるにはログインが必要です', 'info');
+        openAuthModal('login');
+        return;
+      }
       if (!db) return;
-      const targetGame = cachedGamesList.find(g => g.code === code) || BUILTIN_DEMOS[code];
-      if (!targetGame) return;
 
-      const wasStarred = myStarredCodes.has(code);
-      const prevStars = Number(targetGame.stars) || 0;
-      const optimisticStars = wasStarred ? Math.max(0, prevStars - 1) : prevStars + 1;
-      if (wasStarred) myStarredCodes.delete(code); else myStarredCodes.add(code);
-      targetGame.stars = optimisticStars;
-      updateStarDisplaysForCode(code, optimisticStars, !wasStarred);
+      const isAlreadyStarred = myStarredCodes.has(code);
+      const starRef = db.collection('users').doc(currentUser.uid).collection('stars').doc(code);
+      const gameRef = db.collection('games').doc(code);
+      const targetObj = allGamesCache.find(g => g.code === code);
+      const prevCount = targetObj ? (Number(targetObj.starsCount) || 0) : 0;
+
+      if (isAlreadyStarred) {
+        myStarredCodes.delete(code);
+        if (targetObj) targetObj.starsCount = Math.max(0, prevCount - 1);
+      } else {
+        myStarredCodes.add(code);
+        if (targetObj) targetObj.starsCount = prevCount + 1;
+      }
+      syncPlayModalStarUI();
+      renderFilteredGames();
+      if (!document.getElementById('tab-profile').classList.contains('hidden')) renderMyProfileGames();
 
       try {
-        const gameRef = db.collection('games').doc(code);
-        const starRef = gameRef.collection('starredBy').doc(currentUser.uid);
-        const result = await db.runTransaction(async (tx) => {
-          const gameSnap = await tx.get(gameRef);
-          const starSnap = await tx.get(starRef);
-          if (!gameSnap.exists) {
-            if (BUILTIN_DEMOS[code]) {
-              const demo = BUILTIN_DEMOS[code];
-              const initStars = (Number(demo.stars) || 0) + 1;
-              tx.set(gameRef, {
-                title: demo.title, creator: demo.creator, creatorId: 'official', desc: demo.desc,
-                tags: demo.tags || [], map: demo.map, config: demo.config,
-                stars: initStars, plays: demo.plays || 0, clears: demo.clears || 0, verified: true,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-              tx.set(starRef, { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-              return { starred: true, stars: initStars };
-            }
-            throw new Error('ゲームが見つかりません');
-          }
-          const curStars = Number(gameSnap.data().stars) || 0;
-          if (starSnap.exists) {
-            const nextStars = Math.max(0, curStars - 1);
-            tx.delete(starRef);
-            tx.update(gameRef, { stars: nextStars });
-            return { starred: false, stars: nextStars };
-          } else {
-            const nextStars = curStars + 1;
-            tx.set(starRef, { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-            tx.update(gameRef, { stars: nextStars });
-            return { starred: true, stars: nextStars };
-          }
-        });
-        targetGame.stars = result.stars;
-        if (result.starred) { myStarredCodes.add(code); showToast(`「${targetGame.title}」に星をつけました！`, 'star'); }
-        else myStarredCodes.delete(code);
-        updateStarDisplaysForCode(code, result.stars, result.starred);
-        if (currentSortMode === 'popular' || filterStarredOnly) applyGameFilter();
-      } catch (err) {
-        if (wasStarred) myStarredCodes.add(code); else myStarredCodes.delete(code);
-        targetGame.stars = prevStars;
-        updateStarDisplaysForCode(code, prevStars, wasStarred);
-        showToast('星の更新に失敗しました', 'error');
-      }
-    }
-
-    function updateStarDisplaysForCode(code, count, isStarred) {
-      document.querySelectorAll(`.star-btn-${code}`).forEach(btn => {
-        btn.className = `star-btn-${code} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold border transition ${
-          isStarred ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-slate-800/90 hover:bg-slate-700 text-slate-300 border-slate-700'
-        }`;
-        const num = btn.querySelector('.star-count-num');
-        if (num) num.textContent = count;
-        const svg = btn.querySelector('svg');
-        if (svg) {
-          if (isStarred) svg.classList.add('fill-amber-400', 'text-amber-400');
-          else svg.classList.remove('fill-amber-400', 'text-amber-400');
+        const gameSnap = await gameRef.get();
+        if (isAlreadyStarred) {
+          await starRef.delete();
+          if (gameSnap.exists) await gameRef.update({ starsCount: firebase.firestore.FieldValue.increment(-1) });
+          showToast('スターを取り消しました', 'info');
+        } else {
+          await starRef.set({ code, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          if (gameSnap.exists) await gameRef.update({ starsCount: firebase.firestore.FieldValue.increment(1) });
+          showToast('スターをつけました！★', 'star');
         }
-      });
-      if (activeGameSourceData && activeGameSourceData.code === code) {
-        activeGameSourceData.stars = count;
-        syncPlayModalStarUI(code, count);
+      } catch (e) {
+        if (isAlreadyStarred) myStarredCodes.add(code); else myStarredCodes.delete(code);
+        if (targetObj) targetObj.starsCount = prevCount;
+        syncPlayModalStarUI();
+        renderFilteredGames();
+        showToast('スターの更新に失敗しました', 'error');
       }
-    }
-
-    function syncPlayModalStarUI(code, count) {
-      const btn = document.getElementById('play-star-btn');
-      if (!code) { btn.classList.add('hidden'); return; }
-      const isStarred = myStarredCodes.has(code);
-      btn.classList.remove('hidden');
-      btn.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-extrabold border transition ${
-        isStarred ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
-      }`;
-      btn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}"></i><span id="play-star-count">${count}</span>`;
-      lucide.createIcons();
     }
 
     function togglePlayModalStar() {
-      if (activeGameSourceData && activeGameSourceData.code) toggleGameStar(activeGameSourceData.code);
+      if (!activeGameSourceData || !activeGameSourceData.code) return;
+      toggleStar(activeGameSourceData.code);
+    }
+
+    function syncPlayModalStarUI() {
+      const btn = document.getElementById('play-star-btn');
+      const countEl = document.getElementById('play-star-count');
+      if (!activeGameSourceData || !activeGameSourceData.code || isTestPlaySession) {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.classList.remove('hidden');
+      const code = activeGameSourceData.code;
+      const obj = allGamesCache.find(g => g.code === code) || activeGameSourceData;
+      countEl.textContent = Number(obj.starsCount) || 0;
+      if (myStarredCodes.has(code)) {
+        btn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-extrabold text-amber-300 transition';
+      } else {
+        btn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-slate-300 transition';
+      }
     }
 
     // ---------------------------------------------------------
-    // 整理（並び替え＆お気に入り＆未クリア絞り込み）
+    // シェアURL生成 ＆ Saltter共有ヘルパー
     // ---------------------------------------------------------
-    function setGameSortMode(mode) { currentSortMode = mode; updateSortAndFilterButtons(); applyGameFilter(); }
-
-    function toggleStarredOnlyFilter() {
-      if (!currentUser && !filterStarredOnly) { showToast('お気に入り絞り込みにはログインが必要です', 'info'); openAuthModal('login'); return; }
-      filterStarredOnly = !filterStarredOnly;
-      updateSortAndFilterButtons();
-      applyGameFilter();
+    function getShareUrl(code) {
+      try {
+        const proto = window.location.protocol;
+        if ((proto === 'http:' || proto === 'https:') && window.location.origin && window.location.origin !== 'null') {
+          return `${window.location.origin}${window.location.pathname}?code=${encodeURIComponent(code)}`;
+        }
+      } catch (e) {}
+      return `https://haneigame.online/?code=${encodeURIComponent(code)}`;
     }
 
-    function toggleUnclearedFilter() {
-      filterUnclearedOnly = !filterUnclearedOnly;
-      updateSortAndFilterButtons();
-      applyGameFilter();
+    function copyGameShareUrl(code) {
+      const url = getShareUrl(code);
+      copyTextToClipboard(url, `コード ${code} の直リンクURLをコピーしました！`);
     }
 
-    function updateSortAndFilterButtons() {
-      ['recent', 'popular', 'oldest'].forEach(m => {
-        const btn = document.getElementById(`sort-btn-${m}`);
-        if (!btn) return;
-        btn.className = currentSortMode === m
-          ? 'sort-mode-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold transition whitespace-nowrap'
-          : 'sort-mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap';
+    function sharePublishedGameUrl() {
+      if (lastPublishedCode) copyGameShareUrl(lastPublishedCode);
+    }
+
+    function shareCurrentPlayGame() {
+      if (activeGameSourceData && activeGameSourceData.code) {
+        copyGameShareUrl(activeGameSourceData.code);
+      }
+    }
+
+    /**
+     * Saltter共有用URLを生成する
+     * 参考フォーマット:
+     * https://saltter.f5.si/?text=...&hashtags=%23...&url=...
+     */
+    function buildSaltterShareUrl({ text = '', hashtags = SALTTER_DEFAULT_HASHTAG, url = '' } = {}) {
+      const params = [];
+      const cleanText = String(text || '').trim().slice(0, 900);
+      if (cleanText) {
+        params.push(`text=${encodeURIComponent(cleanText)}`);
+      }
+      if (hashtags) {
+        const formattedTags = String(hashtags)
+          .trim()
+          .split(/[\s,、]+/)
+          .filter(Boolean)
+          .map(t => (t.startsWith('#') ? t : `#${t}`))
+          .join(' ');
+        if (formattedTags) {
+          params.push(`hashtags=${encodeURIComponent(formattedTags)}`);
+        }
+      }
+      if (url) {
+        params.push(`url=${encodeURIComponent(String(url).trim())}`);
+      }
+      return `${SALTTER_SHARE_BASE}?${params.join('&')}`;
+    }
+
+    /**
+     * コースのタグから本文末尾用のハッシュタグ文字列を生成する（最大3個）
+     */
+    function buildSaltterTagsSuffix(gameObj) {
+      const tags = extractTags(gameObj)
+        .map(t => String(t || '').replace(/^#/, '').replace(/[\s　]+/g, '').trim())
+        .filter(t => t && t.toLowerCase() !== 'haneigame')
+        .slice(0, 3);
+      return tags.length > 0 ? ' ' + tags.map(t => `#${t}`).join(' ') : '';
+    }
+
+    /**
+     * Saltter投稿画面を新しいタブで開く（ブロック時はフォールバックモーダル表示）
+     */
+    function openSaltterShare({ text = '', hashtags = SALTTER_DEFAULT_HASHTAG, url = '', toastMessage = 'Saltterの投稿画面を開きました！' } = {}) {
+      const shareUrl = buildSaltterShareUrl({ text, hashtags, url });
+      const previewText = [
+        `${text}${hashtags ? ' ' + hashtags : ''}`.trim(),
+        url
+      ].filter(Boolean).join('\n');
+
+      try {
+        // noopener を features に渡すと成功時でも null が返るブラウザがあるため、
+        // 戻り値を確認したうえで opener = null を手動設定する
+        const win = window.open(shareUrl, '_blank');
+        if (win) {
+          try { win.opener = null; } catch (e) {}
+          showToast(toastMessage, 'success');
+          return;
+        }
+      } catch (e) {
+        console.warn('Saltter open fallback:', e);
+      }
+
+      openSaltterFallbackModal(shareUrl, previewText);
+    }
+
+    function openSaltterFallbackModal(shareUrl, previewText) {
+      lastSaltterFallbackCopyText = previewText || shareUrl;
+      const previewEl = document.getElementById('saltter-fallback-preview');
+      const linkEl = document.getElementById('saltter-fallback-link');
+      if (previewEl) previewEl.textContent = previewText || shareUrl;
+      if (linkEl) linkEl.href = shareUrl;
+      document.getElementById('saltter-fallback-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSaltterFallbackModal() {
+      document.getElementById('saltter-fallback-modal').classList.add('hidden');
+    }
+
+    function copySaltterFallbackText() {
+      if (lastSaltterFallbackCopyText) {
+        copyTextToClipboard(lastSaltterFallbackCopyText, 'Saltter用の投稿文とURLをコピーしました！');
+      }
+    }
+
+    /**
+     * コース紹介 / 公開 / 更新を Saltter で共有する
+     */
+    function shareCourseToSaltter(gameObj, mode = 'course') {
+      if (!gameObj || !gameObj.code) {
+        showToast('公開済みコースのみSaltterで共有できます', 'info');
+        return;
+      }
+      const code = gameObj.code;
+      const title = gameObj.title || '無題のコース';
+      const creator = (gameObj.creator || '').trim();
+      const tagsSuffix = buildSaltterTagsSuffix(gameObj);
+      const url = getShareUrl(code);
+
+      let text = '';
+      if (mode === 'publish') {
+        text = `haneigameで新しいコース「${title}」（コード: ${code}）を公開しました！ぜひ遊んでみてね！${tagsSuffix}`;
+      } else if (mode === 'update') {
+        text = `haneigameのコース「${title}」（コード: ${code}）をアップデートしました！ぜひ遊んでみてね！${tagsSuffix}`;
+      } else if (mode === 'owner') {
+        text = `haneigameで作ったコース「${title}」（コード: ${code}）です！ぜひ遊んでみてね！${tagsSuffix}`;
+      } else {
+        const creatorPart = creator ? `職人: ${creator}さん / ` : '';
+        text = `haneigameのコース「${title}」（コード: ${code}）！${creatorPart}ぜひ遊んでみてね！${tagsSuffix}`;
+      }
+
+      openSaltterShare({
+        text,
+        hashtags: SALTTER_DEFAULT_HASHTAG,
+        url,
+        toastMessage: `「${title}」のSaltter投稿画面を開きました！`
       });
-      const favBtn = document.getElementById('filter-starred-btn');
-      if (favBtn) favBtn.className = filterStarredOnly
-        ? 'px-2.5 py-1.5 rounded-lg bg-amber-500/25 text-amber-300 border border-amber-500/60 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'
-        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1';
+    }
 
-      const uncBtn = document.getElementById('filter-uncleared-btn');
-      if (uncBtn) uncBtn.className = filterUnclearedOnly
-        ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500/25 text-emerald-300 border border-emerald-500/60 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'
-        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1';
+    function sharePublishedToSaltter() {
+      if (lastPublishedGameData && lastPublishedGameData.code) {
+        shareCourseToSaltter(lastPublishedGameData, lastPublishedGameData.isUpdate ? 'update' : 'publish');
+        return;
+      }
+      if (lastPublishedCode) {
+        const fallback = { code: lastPublishedCode, title: document.getElementById('cfg-title').value.trim() || '無題のコース', tags: editorTags };
+        shareCourseToSaltter(fallback, 'publish');
+      }
+    }
+
+    function shareCurrentPlayToSaltter() {
+      if (!activeGameSourceData || !activeGameSourceData.code || isTestPlaySession) {
+        showToast('公開済みコースのみSaltterで共有できます', 'info');
+        return;
+      }
+      const isOwner = !!(currentUser && activeGameSourceData.creatorId && activeGameSourceData.creatorId === currentUser.uid);
+      shareCourseToSaltter(activeGameSourceData, isOwner ? 'owner' : 'course');
+    }
+
+    /**
+     * コースクリア結果を Saltter で共有する
+     */
+    function shareClearToSaltter() {
+      if (!activeGameSourceData || !activeGameSourceData.code || isTestPlaySession) {
+        showToast('テストプレイのクリアは公開後に共有できます', 'info');
+        return;
+      }
+      const code = activeGameSourceData.code;
+      const title = activeGameSourceData.title || '無題のコース';
+      const url = getShareUrl(code);
+      const r = lastClearResult || { score: 0, coins: 0, level: 1, hp: 0, maxHp: 3 };
+      const noDamage = r.maxHp > 0 && r.hp >= r.maxHp ? '（ノーダメージクリア！）' : '';
+      const text = `haneigameのコース「${title}」（コード: ${code}）をクリアしました！🎉 スコア:${r.score} / コイン:${r.coins} / LV:${r.level}${noDamage}`;
+
+      openSaltterShare({
+        text,
+        hashtags: SALTTER_DEFAULT_HASHTAG,
+        url,
+        toastMessage: 'クリア報告のSaltter投稿画面を開きました！'
+      });
     }
 
     // ---------------------------------------------------------
-    // タグ管理
+    // 再生・クリア数カウント（Firestoreルール準拠・安全インクリメント）
+    // ---------------------------------------------------------
+    async function incrementGameStat(code, field) {
+      if (!db || !code || !/^[A-Z0-9]{6}$/.test(code)) return;
+      if (field !== 'playCount' && field !== 'clearCount') return;
+      try {
+        const ref = db.collection('games').doc(code);
+        const snap = await ref.get();
+        if (snap.exists) {
+          await ref.update({ [field]: firebase.firestore.FieldValue.increment(1) });
+          const obj = allGamesCache.find(g => g.code === code);
+          if (obj) obj[field] = (Number(obj[field]) || 0) + 1;
+          updatePlayModalStatsLabel();
+        }
+      } catch (e) {
+        // ルール未更新時などはサイレントスキップ
+      }
+    }
+
+    function updatePlayModalStatsLabel() {
+      const el = document.getElementById('play-stats-label');
+      if (!activeGameSourceData || !activeGameSourceData.code || isTestPlaySession) {
+        el.classList.add('hidden');
+        return;
+      }
+      const obj = allGamesCache.find(g => g.code === activeGameSourceData.code) || activeGameSourceData;
+      const plays = Number(obj.playCount) || 0;
+      const clears = Number(obj.clearCount) || 0;
+      if (plays === 0 && clears === 0) {
+        el.classList.add('hidden');
+        return;
+      }
+      const rate = plays > 0 ? Math.min(100, Math.round((clears / plays) * 100)) : 0;
+      el.classList.remove('hidden');
+      el.textContent = `▶ ${plays}回・クリア率 ${rate}%`;
+    }
+
+    // ---------------------------------------------------------
+    // タブ切替
+    // ---------------------------------------------------------
+    function switchTab(tabName) {
+      stopPreviewBgm();
+      ['editor', 'play', 'profile'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`nav-${t}-btn`);
+        if (t === tabName) {
+          btn.className = 'flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap';
+        } else {
+          btn.className = 'flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap';
+        }
+      });
+      if (tabName === 'play') loadOnlineGames();
+      if (tabName === 'profile') renderProfileTab();
+      lucide.createIcons();
+    }
+
+    // ---------------------------------------------------------
+    // エディタ パレット（全23種）
+    // ---------------------------------------------------------
+    function initPalette() {
+      const container = document.getElementById('palette-container');
+      container.innerHTML = '';
+      VALID_TILES.forEach(code => {
+        const info = TILE_INFO[code];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.tile = code;
+        btn.title = info.desc;
+        btn.className = `palette-btn flex flex-col items-center justify-center p-1.5 rounded-xl border transition ${code === selectedTile ? 'border-indigo-500 bg-indigo-500/20 shadow-md shadow-indigo-500/20' : 'border-slate-700 bg-slate-950 hover:border-slate-500'}`;
+        btn.innerHTML = `
+          <canvas width="36" height="36" class="w-8 h-8 rounded bg-slate-900 mb-0.5 pointer-events-none"></canvas>
+          <span class="text-[10px] font-bold text-slate-200 leading-tight truncate w-full text-center">${info.name}</span>
+        `;
+        const pCanvas = btn.querySelector('canvas');
+        const pCtx = pCanvas.getContext('2d');
+        if (code === '0') {
+          pCtx.strokeStyle = '#64748b'; pCtx.setLineDash([3, 3]); pCtx.strokeRect(4, 4, 28, 28);
+          pCtx.setLineDash([]); pCtx.strokeStyle = '#ef4444'; pCtx.lineWidth = 2;
+          pCtx.beginPath(); pCtx.moveTo(9, 9); pCtx.lineTo(27, 27); pCtx.moveTo(27, 9); pCtx.lineTo(9, 27); pCtx.stroke();
+        } else {
+          GameRenderer.drawTile(pCtx, code, 2, 2, 32, 0, { costume: selectedCostume, isEditor: true, switchState: true, active: true });
+        }
+        btn.onclick = () => selectTile(code);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectTile(code) {
+      selectedTile = code;
+      document.getElementById('selected-tile-desc').textContent = `${TILE_INFO[code].name}：${TILE_INFO[code].desc}`;
+      document.querySelectorAll('.palette-btn').forEach(btn => {
+        if (btn.dataset.tile === code) btn.className = 'palette-btn flex flex-col items-center justify-center p-1.5 rounded-xl border border-indigo-500 bg-indigo-500/20 shadow-md shadow-indigo-500/20 transition';
+        else btn.className = 'palette-btn flex flex-col items-center justify-center p-1.5 rounded-xl border border-slate-700 bg-slate-950 hover:border-slate-500 transition';
+      });
+    }
+
+    function renderCostumePreviews() {
+      document.querySelectorAll('.costume-preview').forEach(cv => {
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        GameRenderer.drawPlayer(ctx, 5, 3, 26, 30, cv.dataset.costume, 1, 0, false, true, 0);
+      });
+    }
+
+    function selectCostume(c, skipSave = false) {
+      selectedCostume = c;
+      document.querySelectorAll('.costume-btn').forEach(btn => {
+        if (btn.dataset.costume === c) btn.className = 'costume-btn flex items-center gap-2 p-2 rounded-xl border border-indigo-500 bg-indigo-500/20 text-left transition';
+        else btn.className = 'costume-btn flex items-center gap-2 p-2 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 text-left transition';
+      });
+      initPalette();
+      renderEditorCanvas();
+      if (!skipSave) scheduleAutosave();
+    }
+
+    // ---------------------------------------------------------
+    // タグ管理（エディタ）
     // ---------------------------------------------------------
     function addTagFromInput() {
       const input = document.getElementById('cfg-tag-input');
-      if (!input.value.trim()) return;
-      input.value.split(/[,、\s]+/).map(s => s.trim()).filter(Boolean).forEach(addTag);
+      const parts = input.value.split(/[,、\s]+/).map(s => s.trim()).filter(Boolean);
+      parts.forEach(p => addTag(p));
       input.value = '';
     }
 
-    function addTag(tagName) {
-      const clean = String(tagName || '').replace(/^#/, '').trim().slice(0, 15);
-      if (!clean || editorTags.includes(clean)) return;
-      if (editorTags.length >= MAX_TAGS) { showToast(`タグは最大${MAX_TAGS}個までです`, 'error'); return; }
-      editorTags.push(clean);
+    function addTag(raw) {
+      const t = String(raw || '').replace(/[\r\n]/g, '').trim().slice(0, 15);
+      if (!t) return;
+      if (editorTags.includes(t)) return;
+      if (editorTags.length >= 5) {
+        showToast('タグは最大5個まで追加できます', 'info');
+        return;
+      }
+      editorTags.push(t);
       renderEditorTags();
       scheduleAutosave();
     }
@@ -4151,938 +4414,1011 @@
     }
 
     function renderEditorTags() {
-      const c = document.getElementById('cfg-tags-list');
-      c.innerHTML = '';
-      if (editorTags.length === 0) { c.innerHTML = '<span class="text-[11px] text-slate-500">タグなし</span>'; return; }
+      const list = document.getElementById('cfg-tags-list');
+      list.innerHTML = '';
+      if (editorTags.length === 0) {
+        list.innerHTML = `<span class="text-[11px] text-slate-500">まだタグはありません</span>`;
+        return;
+      }
       editorTags.forEach((tag, idx) => {
-        const badge = document.createElement('span');
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 text-xs font-bold';
-        badge.innerHTML = `<span>#${escapeHtml(tag)}</span><button type="button" class="hover:text-white leading-none ml-0.5">&times;</button>`;
-        badge.querySelector('button').onclick = () => removeTag(idx);
-        c.appendChild(badge);
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-[11px] font-bold';
+        chip.innerHTML = `#${escapeHtml(tag)} <button type="button" onclick="removeTag(${idx})" class="hover:text-white ml-0.5">×</button>`;
+        list.appendChild(chip);
       });
     }
 
     // ---------------------------------------------------------
-    // タブ切替
+    // エディタキャンバス操作（Undo履歴連携）
     // ---------------------------------------------------------
-    function switchTab(tab) {
-      const edSec = document.getElementById('tab-editor');
-      const plSec = document.getElementById('tab-play');
-      const prSec = document.getElementById('tab-profile');
-      const edBtn = document.getElementById('nav-editor-btn');
-      const plBtn = document.getElementById('nav-play-btn');
-      const prBtn = document.getElementById('nav-profile-btn');
-
-      const activeCls = "flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow whitespace-nowrap";
-      const inactiveCls = "flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 whitespace-nowrap";
-
-      [edSec, plSec, prSec].forEach(el => el.classList.add('hidden'));
-      [edBtn, plBtn, prBtn].forEach(el => el.className = inactiveCls);
-
-      if (tab === 'editor') { edSec.classList.remove('hidden'); edBtn.className = activeCls; startEditorAnimation(); }
-      else if (tab === 'play') { plSec.classList.remove('hidden'); plBtn.className = activeCls; stopEditorAnimation(); stopPreviewBgm(); loadOnlineGames(); }
-      else if (tab === 'profile') { prSec.classList.remove('hidden'); prBtn.className = activeCls; stopEditorAnimation(); stopPreviewBgm(); if (currentUser) renderMyProfileGames(); }
-      lucide.createIcons();
-    }
-
-    // ---------------------------------------------------------
-    // パレット & エディタキャンバス（タッチ Pointer Events 完全対応）
-    // ---------------------------------------------------------
-    function initPalette() {
-      const container = document.getElementById('palette-container');
-      container.innerHTML = '';
-      VALID_TILES.forEach(tile => {
-        const info = TILE_INFO[tile];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.tile = tile;
-        btn.onclick = () => selectPaletteTile(tile);
-        btn.className = `palette-btn flex flex-col items-center justify-center p-1.5 rounded-xl border min-h-[58px] transition ${
-          tile === selectedTile ? 'border-indigo-400 bg-indigo-500/25 ring-2 ring-indigo-500/40' : 'border-slate-700/80 bg-slate-950/70 hover:border-slate-500'
-        }`;
-        btn.title = `${info.name}: ${info.desc}`;
-
-        const cvs = document.createElement('canvas');
-        cvs.width = 32; cvs.height = 32;
-        cvs.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded';
-        const cctx = cvs.getContext('2d');
-        if (tile === '0') {
-          cctx.strokeStyle = '#64748b'; cctx.lineWidth = 2; cctx.setLineDash([4, 3]); cctx.strokeRect(4, 4, 24, 24);
-          cctx.setLineDash([]); cctx.strokeStyle = '#94a3b8';
-          cctx.beginPath(); cctx.moveTo(9, 9); cctx.lineTo(23, 23); cctx.moveTo(23, 9); cctx.lineTo(9, 23); cctx.stroke();
-        } else {
-          GameRenderer.drawTile(cctx, tile, 0, 0, 32, 0, { costume: editorConfig.costume, switchState: true, isEditor: true });
-        }
-
-        const label = document.createElement('span');
-        label.className = 'text-[9px] sm:text-[10px] font-bold text-slate-300 mt-0.5 truncate w-full text-center';
-        label.textContent = info.name;
-
-        btn.appendChild(cvs);
-        btn.appendChild(label);
-        container.appendChild(btn);
-      });
-      updateCostumePreviews();
-    }
-
-    function updateCostumePreviews() {
-      document.querySelectorAll('canvas.costume-preview').forEach(cvs => {
-        const ctx = cvs.getContext('2d');
-        ctx.clearRect(0, 0, cvs.width, cvs.height);
-        GameRenderer.drawPlayer(ctx, 6, 4, 24, 30, cvs.dataset.costume, 1, 0, false, true, 0);
-      });
-    }
-
-    function selectPaletteTile(tile) {
-      selectedTile = tile;
-      document.getElementById('selected-tile-desc').textContent = `${TILE_INFO[tile].name} - ${TILE_INFO[tile].desc}`;
-      document.querySelectorAll('.palette-btn').forEach(btn => {
-        btn.className = btn.dataset.tile === tile
-          ? 'palette-btn flex flex-col items-center justify-center p-1.5 rounded-xl border min-h-[58px] transition border-indigo-400 bg-indigo-500/25 ring-2 ring-indigo-500/40'
-          : 'palette-btn flex flex-col items-center justify-center p-1.5 rounded-xl border min-h-[58px] transition border-slate-700/80 bg-slate-950/70 hover:border-slate-500';
-      });
-    }
-
-    function selectCostume(costume) {
-      editorConfig.costume = costume;
-      document.querySelectorAll('.costume-btn').forEach(btn => {
-        btn.className = btn.dataset.costume === costume
-          ? 'costume-btn flex items-center gap-2 p-2 rounded-xl border border-indigo-500 bg-indigo-500/20 text-left transition'
-          : 'costume-btn flex items-center gap-2 p-2 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 text-left transition';
-      });
-      initPalette();
-      updateEditorVerifyBadge();
-      scheduleAutosave();
-    }
-
-    function onConfigChange() {
-      editorConfig.theme = document.getElementById('cfg-theme').value;
-      editorConfig.bgm = document.getElementById('cfg-bgm').value;
-      if (isPreviewBgmPlaying) soundEngine.startBgm(editorConfig.bgm);
-      scheduleAutosave();
-      renderEditorCanvas();
-    }
-
-    function togglePreviewBgm() {
-      const btn = document.getElementById('bgm-preview-btn');
-      if (isPreviewBgmPlaying) stopPreviewBgm();
-      else {
-        isPreviewBgmPlaying = true;
-        soundEngine.startBgm(document.getElementById('cfg-bgm').value);
-        btn.classList.add('bg-indigo-600', 'text-white');
-        btn.querySelector('span').textContent = '停止';
-      }
-    }
-
-    function stopPreviewBgm() {
-      if (isPreviewBgmPlaying) {
-        isPreviewBgmPlaying = false;
-        soundEngine.stopBgm();
-        const btn = document.getElementById('bgm-preview-btn');
-        btn.classList.remove('bg-indigo-600', 'text-white');
-        btn.querySelector('span').textContent = '試聴';
-      }
-    }
-
-    function initEditorCanvasEvents() {
-      const cvs = document.getElementById('editor-canvas');
-      const getGridCoord = (e) => {
-        const rect = cvs.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (CANVAS_W / rect.width);
-        const y = (e.clientY - rect.top) * (CANVAS_H / rect.height);
-        return { r: Math.floor(y / TILE_SIZE), c: Math.floor(x / TILE_SIZE) };
+    function bindEditorCanvasEvents() {
+      const cv = document.getElementById('editor-canvas');
+      const getCell = (ev) => {
+        const rect = cv.getBoundingClientRect();
+        const x = (ev.clientX - rect.left) * (cv.width / rect.width);
+        const y = (ev.clientY - rect.top) * (cv.height / rect.height);
+        return { c: Math.floor(x / TILE_SIZE), r: Math.floor(y / TILE_SIZE) };
       };
-
-      const paintAt = (e) => {
-        const { r, c } = getGridCoord(e);
+      const applyAt = (ev) => {
+        const { r, c } = getCell(ev);
         if (r < 0 || r >= GRID_ROWS || c < 0 || c >= GRID_COLS) return;
-        const tileToPut = paintEraseMode ? '0' : selectedTile;
-        if (tileToPut === 'P') {
-          for (let rr = 0; rr < GRID_ROWS; rr++) {
-            for (let cc = 0; cc < GRID_COLS; cc++) {
+        document.getElementById('editor-cursor-pos').textContent = `座標: (${c}, ${r})`;
+        const target = drawEraseMode ? '0' : selectedTile;
+        if (editorGrid[r][c] === target) return;
+        if (!hasPushedStroke) {
+          pushUndoSnapshot();
+          hasPushedStroke = true;
+        }
+        if (target === 'P') {
+          for (let rr = 0; rr < GRID_ROWS; rr++)
+            for (let cc = 0; cc < GRID_COLS; cc++)
               if (editorGrid[rr][cc] === 'P') editorGrid[rr][cc] = '0';
-            }
-          }
         }
-        editorGrid[r][c] = tileToPut;
+        editorGrid[r][c] = target;
+        markMapModified();
+        renderEditorCanvas();
       };
 
-      cvs.addEventListener('contextmenu', e => e.preventDefault());
-
-      // Pointer Events によりマウス・ペン・スマホ指タッチを統一処理
-      cvs.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        activePointerId = e.pointerId;
-        isPainting = true;
-        paintEraseMode = (e.button === 2);
-        strokeStartSnapshot = serializeMapGrid(editorGrid);
-        paintAt(e);
-        updateEditorVerifyBadge();
+      cv.addEventListener('contextmenu', e => e.preventDefault());
+      cv.addEventListener('pointerdown', (e) => {
+        cv.setPointerCapture(e.pointerId);
+        isDrawing = true;
+        hasPushedStroke = false;
+        drawEraseMode = (e.button === 2);
+        applyAt(e);
       });
-
-      cvs.addEventListener('pointermove', (e) => {
-        const { r, c } = getGridCoord(e);
-        document.getElementById('editor-cursor-pos').textContent = (r >= 0 && r < GRID_ROWS && c >= 0 && c < GRID_COLS)
-          ? `座標: (${c + 1}, ${r + 1})` : '座標: (-, -)';
-        if (isPainting && (activePointerId === null || e.pointerId === activePointerId)) {
-          paintAt(e);
+      cv.addEventListener('pointermove', (e) => {
+        const { r, c } = getCell(e);
+        if (r >= 0 && r < GRID_ROWS && c >= 0 && c < GRID_COLS) {
+          document.getElementById('editor-cursor-pos').textContent = `座標: (${c}, ${r})`;
         }
+        if (isDrawing) applyAt(e);
       });
-
-      const finishStroke = () => {
-        if (!isPainting) return;
-        isPainting = false;
-        activePointerId = null;
-        if (strokeStartSnapshot !== null) {
-          const after = serializeMapGrid(editorGrid);
-          if (after !== strokeStartSnapshot) {
-            pushUndoSnapshot(strokeStartSnapshot);
-            updateEditorVerifyBadge();
-            scheduleAutosave();
-          }
-          strokeStartSnapshot = null;
-        }
-      };
-
-      window.addEventListener('pointerup', finishStroke);
-      window.addEventListener('pointercancel', finishStroke);
+      const stopDraw = () => { isDrawing = false; hasPushedStroke = false; };
+      cv.addEventListener('pointerup', stopDraw);
+      cv.addEventListener('pointercancel', stopDraw);
     }
 
-    function renderEditorCanvas(now = performance.now()) {
-      const cvs = document.getElementById('editor-canvas');
-      if (!cvs) return;
-      const ctx = cvs.getContext('2d');
+    function renderEditorCanvas() {
+      const cv = document.getElementById('editor-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const theme = document.getElementById('cfg-theme').value || 'dayout';
       const showGrid = document.getElementById('editor-grid-toggle').checked;
-      GameRenderer.drawBackground(ctx, editorConfig.theme, CANVAS_W, CANVAS_H, now);
+      GameRenderer.drawBackground(ctx, theme, CANVAS_W, CANVAS_H, 0);
+
       for (let r = 0; r < GRID_ROWS; r++) {
         for (let c = 0; c < GRID_COLS; c++) {
           const ch = editorGrid[r][c];
           if (ch !== '0') {
-            GameRenderer.drawTile(ctx, ch, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, now, { costume: editorConfig.costume, switchState: true, isEditor: true });
+            GameRenderer.drawTile(ctx, ch, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, 0, {
+              costume: selectedCostume,
+              switchState: true,
+              isEditor: true
+            });
           }
         }
       }
       if (showGrid) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let c = 1; c < GRID_COLS; c++) { ctx.moveTo(c * TILE_SIZE, 0); ctx.lineTo(c * TILE_SIZE, CANVAS_H); }
-        for (let r = 1; r < GRID_ROWS; r++) { ctx.moveTo(0, r * TILE_SIZE); ctx.lineTo(CANVAS_W, r * TILE_SIZE); }
-        ctx.stroke();
+        for (let c = 0; c <= GRID_COLS; c++) { ctx.beginPath(); ctx.moveTo(c * TILE_SIZE, 0); ctx.lineTo(c * TILE_SIZE, CANVAS_H); ctx.stroke(); }
+        for (let r = 0; r <= GRID_ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r * TILE_SIZE); ctx.lineTo(CANVAS_W, r * TILE_SIZE); ctx.stroke(); }
       }
     }
 
-    function startEditorAnimation() {
-      stopEditorAnimation();
-      const loop = (now) => {
-        if (!document.getElementById('tab-editor').classList.contains('hidden')) {
-          renderEditorCanvas(now);
-          editorRafId = requestAnimationFrame(loop);
-        }
-      };
-      editorRafId = requestAnimationFrame(loop);
+    function onConfigChange() {
+      renderEditorCanvas();
+      if (previewBgmPlaying) soundEngine.startBgm(document.getElementById('cfg-bgm').value);
+      scheduleAutosave();
     }
 
-    function stopEditorAnimation() { if (editorRafId) { cancelAnimationFrame(editorRafId); editorRafId = null; } }
+    function togglePreviewBgm() {
+      const btn = document.getElementById('bgm-preview-btn');
+      if (previewBgmPlaying) stopPreviewBgm();
+      else {
+        const bgm = document.getElementById('cfg-bgm').value;
+        if (bgm === 'none') return;
+        previewBgmPlaying = true;
+        soundEngine.startBgm(bgm);
+        btn.innerHTML = `<i data-lucide="square" class="w-4 h-4"></i><span>停止</span>`;
+        btn.classList.replace('text-indigo-300', 'text-rose-400');
+        lucide.createIcons();
+      }
+    }
 
-    function resetEditorToTemplate() {
-      openConfirmModal('新ギミックサンプル読込', '現在のマップを上書きして「攻撃ギミック研究所」サンプルを読み込みますか？（Ctrl+Zで戻せます）', () => {
-        pushUndoSnapshot(serializeMapGrid(editorGrid));
-        editorGrid = parseMapString(GIMMICK_DEMO_MAP_STR);
-        editorVerifiedSignature = null;
-        updateEditorVerifyBadge();
-        scheduleAutosave();
-        renderEditorCanvas();
-        showToast('攻撃ギミックサンプルを読み込みました', 'info');
-      }, '読み込む');
+    function stopPreviewBgm() {
+      if (!previewBgmPlaying) return;
+      previewBgmPlaying = false;
+      soundEngine.stopBgm();
+      const btn = document.getElementById('bgm-preview-btn');
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="volume-2" class="w-4 h-4"></i><span>試聴</span>`;
+        btn.classList.replace('text-rose-400', 'text-indigo-300');
+        lucide.createIcons();
+      }
     }
 
     function clearEditorMap() {
-      openConfirmModal('マップ全消去', '配置したブロックをすべて消去して初期状態に戻しますか？（Ctrl+Zで戻せます）', () => {
-        pushUndoSnapshot(serializeMapGrid(editorGrid));
-        editorGrid = createEmptyStageGrid();
-        editorVerifiedSignature = null;
-        updateEditorVerifyBadge();
-        scheduleAutosave();
-        renderEditorCanvas();
-        showToast('マップを全消去しました', 'info');
-      }, '全消去する', true);
+      openConfirmModal(
+        'マップを全消去',
+        'スタート位置以外をすべて消去しますか？（元に戻すボタンで復元できます）',
+        () => {
+          pushUndoSnapshot();
+          editorGrid = createEmptyStageGrid();
+          markMapModified();
+          renderEditorCanvas();
+          showToast('マップを初期化しました', 'info');
+        },
+        '消去する',
+        true
+      );
+    }
+
+    function resetEditorToTemplate() {
+      openConfirmModal(
+        '新ギミックサンプルを読み込み',
+        '現在のマップがサンプルマップで上書きされます（元に戻すボタンで復元できます）。よろしいですか？',
+        () => {
+          pushUndoSnapshot();
+          editorGrid = parseMapString(SAMPLE_MAP_STR);
+          markMapModified();
+          renderEditorCanvas();
+          showToast('攻撃ギミックサンプルを読み込みました！', 'success');
+        },
+        '読み込む'
+      );
     }
 
     function getCurrentEditorGameData() {
-      const title = document.getElementById('cfg-title').value.trim();
-      const creator = document.getElementById('cfg-creator').value.trim() || '名無しのクリエイター';
-      const desc = document.getElementById('cfg-desc').value.trim() || '';
+      let creatorName = document.getElementById('cfg-creator').value.trim() || '名無しのクリエイター';
+      let creatorId = 'guest_' + Date.now();
+      if (currentUser && currentProfile) {
+        creatorName = currentProfile.displayName || '名無しの職人';
+        creatorId = currentUser.uid;
+      }
       return {
-        title: title.slice(0, 40),
-        creator: creator.slice(0, 30),
-        creatorId: currentUser ? currentUser.uid : null,
-        desc: desc.slice(0, 200),
-        tags: [...editorTags],
+        title: document.getElementById('cfg-title').value.trim(),
+        creator: creatorName.slice(0, 30),
+        creatorId: creatorId,
+        desc: document.getElementById('cfg-desc').value.trim().slice(0, 200),
+        tags: [...editorTags].slice(0, 5),
         map: serializeMapGrid(editorGrid),
         config: {
-          costume: editorConfig.costume,
+          costume: selectedCostume,
           theme: document.getElementById('cfg-theme').value,
           bgm: document.getElementById('cfg-bgm').value
         }
       };
     }
 
-    function loadGameIntoEditor(gameData, opts = {}) {
-      if (opts.editMode && gameData.code) {
-        enterEditMode(gameData);
-      } else if (!opts.keepEditMode) {
-        cancelEditMode();
-      }
-      document.getElementById('cfg-title').value = (gameData.title || '').slice(0, 40);
-      const incomingCreator = gameData.creator || '';
-      if (currentUser && currentUserProfile) document.getElementById('cfg-creator').value = currentUserProfile.name;
-      else document.getElementById('cfg-creator').value = isForbiddenCreatorName(incomingCreator) ? '名無しのクリエイター' : incomingCreator.slice(0, 30);
-      validateCreatorNameInput();
-      document.getElementById('cfg-desc').value = (gameData.desc || '').slice(0, 200);
-      editorTags = extractTags(gameData).slice(0, MAX_TAGS);
-      renderEditorTags();
-      const cfg = gameData.config || {};
-      editorConfig.theme = cfg.theme || 'dayout';
-      editorConfig.bgm = cfg.bgm || 'adventure';
-      document.getElementById('cfg-theme').value = editorConfig.theme;
-      document.getElementById('cfg-bgm').value = editorConfig.bgm;
-      selectCostume(cfg.costume || 'runner');
-      editorGrid = parseMapString(gameData.map);
-      editorVerifiedSignature = gameData.verified ? getEditorVerifySignature() : null;
-      updateEditorVerifyBadge();
-      switchTab('editor');
-      showToast(opts.editMode ? `「${gameData.title}」を上書き編集モードで読み込みました` : 'エディタにステージを読み込みました！', 'success');
-    }
-
     // ---------------------------------------------------------
-    // プレイモーダル制御
+    // テストプレイ＆プレイモーダル
     // ---------------------------------------------------------
     function testPlayEditor() {
       stopPreviewBgm();
       const data = getCurrentEditorGameData();
-      if (!data.title) data.title = 'テストプレイ';
-      isTestPlaySession = true;
-      openPlayModal(data, null);
+      data.title = data.title || 'テストプレイ中のゲーム';
+      openPlayModal(data, null, true);
     }
 
-    function openPlayModal(gameData, code = null) {
-      isTestPlaySession = !code;
-      activeGameSourceData = { ...gameData, code };
-      sessionPlayCounted = false;
-      sessionClearCounted = false;
+    function openPlayModal(gameData, codeBadge = null, isTestPlay = false) {
+      stopPreviewBgm();
+      activeGameSourceData = gameData;
+      isTestPlaySession = isTestPlay;
+      lastClearResult = null;
 
       document.getElementById('play-title').textContent = gameData.title || '無題のゲーム';
-      document.getElementById('play-creator-btn').textContent = `職人: ${gameData.creator || '匿名'}（プロフィール）`;
+      const creatorBtn = document.getElementById('play-creator-btn');
+      creatorBtn.textContent = `作成者: ${gameData.creator || '名無しのクリエイター'}`;
+      creatorBtn.classList.toggle('pointer-events-none', isTestPlay);
+      creatorBtn.classList.toggle('no-underline', isTestPlay);
 
       const badge = document.getElementById('play-code-badge');
-      const vBadge = document.getElementById('play-verified-badge');
       const shareBtn = document.getElementById('play-share-btn');
-      const statsEl = document.getElementById('play-stats-label');
+      const saltterBtn = document.getElementById('play-saltter-btn');
+      const verifiedBadge = document.getElementById('play-verified-badge');
+      const overlaySaltterBtn = document.getElementById('overlay-saltter-btn');
+      overlaySaltterBtn.classList.add('hidden');
 
-      if (code) {
-        badge.textContent = code; badge.classList.remove('hidden');
+      if (codeBadge && !isTestPlay) {
+        badge.textContent = codeBadge;
+        badge.classList.remove('hidden');
         shareBtn.classList.remove('hidden');
-        syncPlayModalStarUI(code, Number(gameData.stars) || 0);
-        updatePlayStatsLabel(gameData);
-        if (gameData.verified) vBadge.classList.remove('hidden'); else vBadge.classList.add('hidden');
-
-        // 1起動1プレイカウント
-        if (!sessionPlayCounted) {
-          sessionPlayCounted = true;
-          incrementGameCounter(code, 'plays');
-        }
+        saltterBtn.classList.remove('hidden');
+        incrementGameStat(codeBadge, 'playCount');
       } else {
         badge.classList.add('hidden');
         shareBtn.classList.add('hidden');
-        vBadge.classList.add('hidden');
-        statsEl.classList.add('hidden');
-        syncPlayModalStarUI(null, 0);
+        saltterBtn.classList.add('hidden');
       }
+
+      if (!isTestPlay && gameData.verified) verifiedBadge.classList.remove('hidden');
+      else verifiedBadge.classList.add('hidden');
+
+      syncPlayModalStarUI();
+      updatePlayModalStatsLabel();
 
       document.getElementById('game-overlay').classList.add('hidden');
       document.getElementById('play-modal').classList.remove('hidden');
+      lucide.createIcons();
 
-      const canvas = document.getElementById('game-canvas');
-      if (activeGame) activeGame.stop();
-      activeGame = new GameInstance(canvas, gameData, {
-        onHudUpdate: (hud) => {
-          document.getElementById('hud-hp').textContent = '♥'.repeat(hud.hp) + '♡'.repeat(Math.max(0, hud.maxHp - hud.hp));
-          document.getElementById('hud-score').textContent = hud.score;
-          document.getElementById('hud-level').textContent = hud.level;
-          document.getElementById('hud-coins').textContent = hud.coins;
-          const sw = document.getElementById('hud-switch-badge');
-          if (sw) {
-            sw.textContent = hud.switchState ? 'SW: ON' : 'SW: OFF';
-            sw.className = hud.switchState
+      if (activeGameInstance) activeGameInstance.stop();
+      const cv = document.getElementById('game-canvas');
+      activeGameInstance = new GameInstance(cv, gameData, {
+        onHudUpdate: ({ hp, maxHp, score, level, coins, switchState }) => {
+          document.getElementById('hud-hp').textContent = '♥'.repeat(hp) + '♡'.repeat(Math.max(0, maxHp - hp));
+          document.getElementById('hud-score').textContent = score;
+          document.getElementById('hud-level').textContent = level;
+          document.getElementById('hud-coins').textContent = coins;
+          const swEl = document.getElementById('hud-switch-badge');
+          if (swEl) {
+            swEl.textContent = switchState ? 'SW: ON' : 'SW: OFF';
+            swEl.className = switchState
               ? 'text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40'
               : 'text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40';
           }
         },
         onStateChange: (status, inst) => {
-          const overlay = document.getElementById('game-overlay');
-          const titleEl = document.getElementById('overlay-title');
-          const subEl = document.getElementById('overlay-subtitle');
+          const ov = document.getElementById('game-overlay');
+          const oTitle = document.getElementById('overlay-title');
+          const oSub = document.getElementById('overlay-subtitle');
+          const oSaltter = document.getElementById('overlay-saltter-btn');
           if (status === 'clear') {
-            titleEl.textContent = 'STAGE CLEAR!';
-            titleEl.className = 'text-3xl sm:text-5xl font-black tracking-tight text-emerald-400 drop-shadow mb-2';
-            subEl.textContent = `スコア: ${inst.score} / コイン: ${inst.coins} / レベル: ${inst.level}`;
-            overlay.classList.remove('hidden');
-
-            if (isTestPlaySession) {
-              // テストプレイクリア -> エディタのクリア確認済みマークを付与！
-              editorVerifiedSignature = getEditorVerifySignature();
-              updateEditorVerifyBadge();
-              showToast('🎉 クリア確認済み！公開すると確認バッジが付きます', 'success');
-            } else if (activeGameSourceData && activeGameSourceData.code) {
-              recordGameCleared(activeGameSourceData.code);
-              if (!sessionClearCounted) {
-                sessionClearCounted = true;
-                incrementGameCounter(activeGameSourceData.code, 'clears');
-              }
+            ov.classList.remove('hidden');
+            oTitle.textContent = 'STAGE CLEAR!';
+            oTitle.className = 'text-3xl sm:text-5xl font-black text-emerald-400 drop-shadow mb-2';
+            oSub.textContent = `スコア: ${inst.score} / コイン: ${inst.coins} / LV: ${inst.level}`;
+            lastClearResult = {
+              score: inst.score,
+              coins: inst.coins,
+              level: inst.level,
+              hp: inst.hp,
+              maxHp: inst.maxHp
+            };
+            // 公開済み・公式コースのクリア時のみSaltterクリア報告ボタンを表示
+            if (!isTestPlaySession && activeGameSourceData && activeGameSourceData.code) {
+              oSaltter.classList.remove('hidden');
+            } else {
+              oSaltter.classList.add('hidden');
             }
+            if (isTestPlaySession) {
+              isCurrentMapVerified = true;
+              updateVerifyBadgeUI();
+              scheduleAutosave();
+              showToast('テストクリア成功！クリア確認済バッジが付きました✅', 'success');
+            } else if (activeGameSourceData && activeGameSourceData.code) {
+              recordClearedCourse(activeGameSourceData.code);
+              incrementGameStat(activeGameSourceData.code, 'clearCount');
+              renderFilteredGames();
+            }
+            lucide.createIcons();
           } else if (status === 'gameover') {
-            titleEl.textContent = 'GAME OVER';
-            titleEl.className = 'text-3xl sm:text-5xl font-black tracking-tight text-rose-500 drop-shadow mb-2';
-            subEl.textContent = `スコア: ${inst.score} ・ Rキーまたはボタンでリトライ`;
-            overlay.classList.remove('hidden');
+            ov.classList.remove('hidden');
+            oTitle.textContent = 'GAME OVER';
+            oTitle.className = 'text-3xl sm:text-5xl font-black text-rose-500 drop-shadow mb-2';
+            oSub.textContent = `スコア: ${inst.score} / もう一度チャレンジしよう！`;
+            oSaltter.classList.add('hidden');
           } else {
-            overlay.classList.add('hidden');
+            ov.classList.add('hidden');
+            oSaltter.classList.add('hidden');
           }
         }
       });
-
-      onPlayVolumeChange(document.getElementById('play-volume-slider').value);
-      activeGame.start();
-      lucide.createIcons();
-    }
-
-    function restartCurrentGame() {
-      if (!activeGame) return;
-      document.getElementById('game-overlay').classList.add('hidden');
-      activeGame.reset();
-      soundEngine.startBgm((activeGame.data.config && activeGame.data.config.bgm) || 'adventure');
+      activeGameInstance.start();
     }
 
     function closePlayModal() {
-      if (activeGame) { activeGame.stop(); activeGame = null; }
+      if (activeGameInstance) { activeGameInstance.stop(); activeGameInstance = null; }
+      lastClearResult = null;
+      document.getElementById('overlay-saltter-btn').classList.add('hidden');
       document.getElementById('play-modal').classList.add('hidden');
     }
 
-    function onPlayVolumeChange(val) {
-      const v = Number(val);
-      document.getElementById('play-volume-text').textContent = `${v}%`;
-      soundEngine.setVolume(v / 100);
-      if (v > 0 && soundEngine.muted) { soundEngine.setMuted(false); updateMuteIcon(); }
+    function restartCurrentGame() {
+      if (!activeGameInstance) return;
+      lastClearResult = null;
+      document.getElementById('overlay-saltter-btn').classList.add('hidden');
+      document.getElementById('game-overlay').classList.add('hidden');
+      activeGameInstance.reset();
+      soundEngine.startBgm((activeGameSourceData.config && activeGameSourceData.config.bgm) || 'adventure');
     }
 
-    function togglePlayMute() { soundEngine.setMuted(!soundEngine.muted); updateMuteIcon(); }
+    // ---------------------------------------------------------
+    // 音量＆仮想パッドサイズ調整
+    // ---------------------------------------------------------
+    function initPlayVolumeUI() {
+      const slider = document.getElementById('play-volume-slider');
+      slider.value = 60;
+      soundEngine.setVolume(0.6);
+      updateVolumeUI(60, false);
+    }
 
-    function updateMuteIcon() {
-      document.getElementById('play-mute-btn').innerHTML = soundEngine.muted
-        ? '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>'
-        : '<i data-lucide="volume-2" class="w-4 h-4 text-slate-200"></i>';
+    function onPlayVolumeChange(val) {
+      const num = parseInt(val, 10) || 0;
+      soundEngine.setVolume(num / 100);
+      if (num > 0 && soundEngine.muted) soundEngine.setMuted(false);
+      updateVolumeUI(num, soundEngine.muted);
+    }
+
+    function togglePlayMute() {
+      soundEngine.setMuted(!soundEngine.muted);
+      const num = parseInt(document.getElementById('play-volume-slider').value, 10) || 0;
+      updateVolumeUI(num, soundEngine.muted);
+    }
+
+    function updateVolumeUI(num, muted) {
+      document.getElementById('play-volume-text').textContent = muted ? '0%' : `${num}%`;
+      const icon = document.getElementById('play-mute-icon');
+      icon.setAttribute('data-lucide', (muted || num === 0) ? 'volume-x' : (num < 45 ? 'volume-1' : 'volume-2'));
       lucide.createIcons();
     }
 
-    function setVirtualKey(keyName, isDown) { if (activeGame) activeGame.keys[keyName] = isDown; }
+    function initPadSizeUI() {
+      const saved = localStorage.getItem(KEY_PAD_SIZE) || 'md';
+      setPadSize(saved, false);
+    }
 
-    window.addEventListener('keydown', (e) => {
-      // エディタの Undo / Redo ショートカット
-      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-      const isTyping = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
-      const onEditor = !document.getElementById('tab-editor').classList.contains('hidden');
-      const playOpen = !document.getElementById('play-modal').classList.contains('hidden');
+    function setPadSize(size, save = true) {
+      const sizes = {
+        sm: { dir: 'w-10 h-9 text-xs', act: 'px-2 h-9 text-[10px]', jmp: 'px-3 h-9 text-[10px]' },
+        md: { dir: 'w-12 h-11 text-sm', act: 'px-3 h-11 text-xs', jmp: 'px-4 h-11 text-xs' },
+        lg: { dir: 'w-16 h-14 text-lg', act: 'px-4 h-14 text-sm', jmp: 'px-6 h-14 text-sm' }
+      };
+      const cfg = sizes[size] || sizes.md;
+      document.querySelectorAll('.pad-btn-dir').forEach(b => b.className = `touch-pad-btn pad-btn-dir rounded-xl bg-slate-800 active:bg-indigo-600 border border-slate-700 font-bold text-white flex items-center justify-center ${cfg.dir}`);
+      document.querySelectorAll('.pad-btn-act').forEach(b => b.className = `touch-pad-btn pad-btn-act rounded-xl bg-rose-900/70 active:bg-rose-600 border border-rose-700 font-bold text-white whitespace-nowrap ${cfg.act}`);
+      document.querySelectorAll('.pad-btn-jmp').forEach(b => b.className = `touch-pad-btn pad-btn-jmp rounded-xl bg-emerald-700 active:bg-emerald-500 border border-emerald-500 font-bold text-white whitespace-nowrap ${cfg.jmp}`);
+      document.querySelectorAll('.pad-size-btn').forEach(b => {
+        b.className = b.dataset.padsize === size
+          ? 'pad-size-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white'
+          : 'pad-size-btn px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-400 hover:text-white';
+      });
+      if (save) localStorage.setItem(KEY_PAD_SIZE, size);
+    }
 
-      if (!playOpen && onEditor && !isTyping && (e.ctrlKey || e.metaKey)) {
+    function setVirtualKey(key, pressed) {
+      if (!activeGameInstance) return;
+      activeGameInstance.keys[key] = pressed;
+    }
+
+    function bindGlobalKeyEvents() {
+      const mapKey = (e) => {
         const k = e.key.toLowerCase();
-        if (k === 'z' && !e.shiftKey) { e.preventDefault(); undoEditor(); return; }
-        if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redoEditor(); return; }
-      }
+        if (k === 'arrowleft' || k === 'a') return 'left';
+        if (k === 'arrowright' || k === 'd') return 'right';
+        if (k === 'arrowup' || k === 'w' || e.code === 'Space') return 'jump';
+        if (k === 's') return 'attackLeft';
+        if (k === 'f') return 'attackRight';
+        return null;
+      };
+      window.addEventListener('keydown', (e) => {
+        // エディタ上の Undo / Redo ショートカット
+        const isPlayOpen = !document.getElementById('play-modal').classList.contains('hidden');
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
-      if (!activeGame || !playOpen) return;
-      const k = e.key.toLowerCase();
-      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
-      if (k === 'arrowleft' || k === 'a') activeGame.keys.left = true;
-      if (k === 'arrowright' || k === 'd') activeGame.keys.right = true;
-      if (k === 'arrowup' || k === 'w' || k === ' ') activeGame.keys.jump = true;
-      if (k === 's') activeGame.keys.attackLeft = true;
-      if (k === 'f') activeGame.keys.attackRight = true;
-      if (k === 'r') restartCurrentGame();
-    });
+        if (!isPlayOpen && !inInput && (e.ctrlKey || e.metaKey)) {
+          const k = e.key.toLowerCase();
+          if (k === 'z' && !e.shiftKey) { e.preventDefault(); undoEditor(); return; }
+          if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redoEditor(); return; }
+        }
 
-    window.addEventListener('keyup', (e) => {
-      if (!activeGame) return;
-      const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') activeGame.keys.left = false;
-      if (k === 'arrowright' || k === 'd') activeGame.keys.right = false;
-      if (k === 'arrowup' || k === 'w' || k === ' ') activeGame.keys.jump = false;
-      if (k === 's') activeGame.keys.attackLeft = false;
-      if (k === 'f') activeGame.keys.attackRight = false;
-    });
+        if (!isPlayOpen) return;
+        if (e.key.toLowerCase() === 'r') { restartCurrentGame(); return; }
+        if (e.key === 'Escape') { closePlayModal(); return; }
+        const mapped = mapKey(e);
+        if (mapped && activeGameInstance) {
+          e.preventDefault();
+          activeGameInstance.keys[mapped] = true;
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        const mapped = mapKey(e);
+        if (mapped && activeGameInstance) activeGameInstance.keys[mapped] = false;
+      });
+    }
 
     // ---------------------------------------------------------
-    // 公開 & 投稿済みコース上書き更新
+    // 公開 & 上書き更新（Firestoreルール準拠・フォールバック対応）
     // ---------------------------------------------------------
-    function generateUniqueCandidateCode() {
+    function generateCode6() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
-      for (let i = 0; i < 6; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
 
     function openPublishModal() {
+      const titleInput = document.getElementById('cfg-title');
+      if (!titleInput.value.trim()) {
+        showToast('公開する前に「ゲームタイトル」を入力してください！', 'error');
+        titleInput.focus();
+        return;
+      }
+      if (!validateCreatorNameInput()) {
+        showToast('「公式」を含む作成者名は使用できません', 'error');
+        return;
+      }
       const data = getCurrentEditorGameData();
-      if (!data.title || data.title.length < 1 || data.title.length > 40) {
-        showToast('ゲームタイトルを1〜40文字で入力してください', 'error');
-        document.getElementById('cfg-title').focus();
-        return;
-      }
-      if (isForbiddenCreatorName(data.creator)) {
-        showToast('作成者名に「公式」を含む名前は使用できません', 'error');
-        document.getElementById('cfg-creator').focus();
-        return;
-      }
+      const themeLabel = document.getElementById('cfg-theme').selectedOptions[0].textContent;
+      const bgmLabel = document.getElementById('cfg-bgm').selectedOptions[0].textContent;
 
-      const isEdit = !!editingGameCode;
-      document.getElementById('pub-modal-title').innerHTML = isEdit
-        ? `<i data-lucide="edit-3" class="w-5 h-5 text-amber-400"></i><span>コースの上書き更新 (#${escapeHtml(editingGameCode)})</span>`
+      const isUpdate = !!editingGameCode;
+      document.getElementById('pub-modal-title').innerHTML = isUpdate
+        ? `<i data-lucide="edit-3" class="w-5 h-5 text-amber-400"></i><span>コースを上書き更新 (${editingGameCode})</span>`
         : `<i data-lucide="upload-cloud" class="w-5 h-5 text-indigo-400"></i><span>オンラインに公開</span>`;
-      document.getElementById('pub-modal-desc').textContent = isEdit
-        ? '同じ6桁コード・スター・プレイ回数を引き継いだまま、ステージと設定を最新内容に更新します。'
-        : '現在のマップと設定をオンラインに公開します。重複しない6桁コードが自動発行されます。';
-      document.getElementById('publish-submit-label').textContent = isEdit ? 'この内容で上書き更新' : 'コードを発行して公開';
-
-      const verified = isCurrentEditorVerified();
-      document.getElementById('pub-verify-hint').classList.toggle('hidden', !verified);
-      document.getElementById('pub-unverified-hint').classList.toggle('hidden', verified);
-      document.getElementById('pub-guest-hint').classList.toggle('hidden', !!currentUser || isEdit);
+      document.getElementById('pub-modal-desc').innerHTML = isUpdate
+        ? `既存のコード <strong>${editingGameCode}</strong> のコースを上書きアップデートします。スターやプレイ回数はそのまま引き継がれます。`
+        : `現在のマップと設定をオンラインに公開します。重複しない<strong>6桁の英数字コード</strong>が自動発行されます。`;
+      document.getElementById('publish-submit-label').textContent = isUpdate ? 'この内容で上書き更新' : 'コードを発行して公開';
 
       document.getElementById('pub-preview-title').textContent = data.title;
       document.getElementById('pub-preview-creator').textContent = data.creator;
-      document.getElementById('pub-preview-tags').textContent = data.tags.length ? data.tags.map(t => `#${t}`).join(' ') : 'なし';
-      document.getElementById('pub-preview-meta').textContent = `衣装: ${data.config.costume} / 背景: ${data.config.theme} / BGM: ${data.config.bgm}`;
-      document.getElementById('publish-error-msg').classList.add('hidden');
+      document.getElementById('pub-preview-tags').textContent = data.tags.length > 0 ? data.tags.map(t => `#${t}`).join(' ') : 'なし';
+      document.getElementById('pub-preview-meta').textContent = `衣装:${data.config.costume} / 背景:${themeLabel} / BGM:${bgmLabel}`;
+
+      document.getElementById('pub-guest-hint').classList.toggle('hidden', !!currentUser || isUpdate);
+      document.getElementById('pub-verify-hint').classList.toggle('hidden', !isCurrentMapVerified);
+      document.getElementById('pub-unverified-hint').classList.toggle('hidden', isCurrentMapVerified);
+
       document.getElementById('publish-confirm-view').classList.remove('hidden');
       document.getElementById('publish-success-view').classList.add('hidden');
+      document.getElementById('publish-error-msg').classList.add('hidden');
       document.getElementById('publish-modal').classList.remove('hidden');
       lucide.createIcons();
     }
 
-    function closePublishModal() { document.getElementById('publish-modal').classList.add('hidden'); }
+    function closePublishModal() {
+      document.getElementById('publish-modal').classList.add('hidden');
+    }
 
     async function executePublish() {
       const btn = document.getElementById('publish-submit-btn');
       const errEl = document.getElementById('publish-error-msg');
       errEl.classList.add('hidden');
-      if (!db) { errEl.textContent = 'Firestoreに接続できませんでした。'; errEl.classList.remove('hidden'); return; }
+
+      if (!db) {
+        errEl.textContent = 'Firestoreに接続できません。インターネット接続を確認してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
 
       const raw = getCurrentEditorGameData();
-      const verified = isCurrentEditorVerified();
-      btn.disabled = true; btn.classList.add('opacity-60');
+      if (!raw.title) {
+        errEl.textContent = 'タイトルを入力してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!currentUser && containsForbiddenOfficialName(raw.creator)) {
+        errEl.textContent = '「公式」を含む名前は使用できません。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      const origHtml = btn.innerHTML;
+      btn.textContent = editingGameCode ? '更新中...' : '公開中...';
 
       try {
         if (editingGameCode) {
-          // 投稿済みコース上書き更新
+          // 投稿済みコースの上書き更新
+          const ref = db.collection('games').doc(editingGameCode);
           const updateData = {
             title: raw.title.slice(0, 40),
             creator: raw.creator.slice(0, 30),
             desc: raw.desc.slice(0, 200),
-            tags: raw.tags.slice(0, MAX_TAGS),
-            map: raw.map.slice(0, 3000),
-            config: { costume: String(raw.config.costume), theme: String(raw.config.theme), bgm: String(raw.config.bgm) },
-            verified: verified,
+            tags: raw.tags.slice(0, 5),
+            map: raw.map,
+            config: raw.config,
+            verified: isCurrentMapVerified,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           };
-          await db.collection('games').doc(editingGameCode).update(updateData);
-
-          const idx = cachedGamesList.findIndex(g => g.code === editingGameCode);
-          if (idx >= 0) cachedGamesList[idx] = { ...cachedGamesList[idx], ...updateData, updatedAt: Date.now() };
+          await ref.update(updateData);
           lastPublishedCode = editingGameCode;
-
-          document.getElementById('pub-success-heading').textContent = '上書き更新が完了しました！';
-          document.getElementById('published-code-display').textContent = editingGameCode;
-          document.getElementById('copy-code-label').textContent = 'コピー';
-          document.getElementById('publish-confirm-view').classList.add('hidden');
-          document.getElementById('publish-success-view').classList.remove('hidden');
-          applyGameFilter();
-          if (currentUser) renderMyProfileGames();
-          showToast(`#${editingGameCode} を上書き更新しました！`, 'success');
+          lastPublishedGameData = {
+            code: editingGameCode,
+            title: updateData.title,
+            creator: updateData.creator,
+            desc: updateData.desc,
+            tags: [...updateData.tags],
+            isUpdate: true
+          };
+          document.getElementById('pub-success-heading').textContent = 'コースを上書き更新しました！';
         } else {
-          // 新規投稿
+          // 新規公開（6桁コード重複チェック）
+          let finalCode = '';
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const candidate = generateCode6();
+            if (BUILTIN_DEMOS[candidate]) continue;
+            const snap = await db.collection('games').doc(candidate).get();
+            if (!snap.exists) { finalCode = candidate; break; }
+          }
+          if (!finalCode) throw new Error('コード発行に失敗しました。再試行してください。');
+
           const payload = {
+            code: finalCode,
             title: raw.title.slice(0, 40),
             creator: raw.creator.slice(0, 30),
-            creatorId: currentUser ? currentUser.uid : null,
+            creatorId: raw.creatorId,
             desc: raw.desc.slice(0, 200),
-            tags: raw.tags.slice(0, MAX_TAGS),
-            map: raw.map.slice(0, 3000),
-            config: { costume: String(raw.config.costume), theme: String(raw.config.theme), bgm: String(raw.config.bgm) },
-            stars: 0,
-            plays: 0,
-            clears: 0,
-            verified: verified,
+            tags: raw.tags.slice(0, 5),
+            map: raw.map,
+            config: raw.config,
+            verified: isCurrentMapVerified,
+            starsCount: 0,
+            playCount: 0,
+            clearCount: 0,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           };
 
-          let finalCode = null;
-          for (let attempt = 0; attempt < 10; attempt++) {
-            const candidate = generateUniqueCandidateCode();
-            const docRef = db.collection('games').doc(candidate);
-            const snap = await docRef.get();
-            if (!snap.exists) {
-              try {
-                await docRef.set(payload);
-              } catch (writeErr) {
-                if (writeErr.code === 'permission-denied') {
-                  const { plays, clears, verified: v, ...compatPayload } = payload;
-                  await docRef.set(compatPayload);
-                } else throw writeErr;
-              }
-              finalCode = candidate;
-              break;
-            }
+          try {
+            await db.collection('games').doc(finalCode).set(payload);
+          } catch (innerErr) {
+            // もし旧Firestoreルール（playCount/verified未許可）のままなら互換データで保存
+            const compatPayload = {
+              code: finalCode,
+              title: payload.title,
+              creator: payload.creator,
+              creatorId: payload.creatorId,
+              desc: payload.desc,
+              tags: payload.tags,
+              map: payload.map,
+              config: payload.config,
+              starsCount: 0,
+              createdAt: payload.createdAt
+            };
+            await db.collection('games').doc(finalCode).set(compatPayload);
           }
-          if (!finalCode) throw new Error('コードの発行に失敗しました。再試行してください。');
 
           lastPublishedCode = finalCode;
-          cachedGamesList.unshift({ code: finalCode, ...payload, createdAt: Date.now() });
+          lastPublishedGameData = {
+            code: finalCode,
+            title: payload.title,
+            creator: payload.creator,
+            desc: payload.desc,
+            tags: [...payload.tags],
+            isUpdate: false
+          };
           document.getElementById('pub-success-heading').textContent = '公開が完了しました！';
-          document.getElementById('published-code-display').textContent = finalCode;
-          document.getElementById('copy-code-label').textContent = 'コピー';
-          document.getElementById('publish-confirm-view').classList.add('hidden');
-          document.getElementById('publish-success-view').classList.remove('hidden');
         }
-      } catch (err) {
-        errEl.textContent = `保存エラー: ${err.message || '失敗しました'}`;
+
+        document.getElementById('published-code-display').textContent = lastPublishedCode;
+        document.getElementById('copy-code-label').textContent = 'コピー';
+        document.getElementById('publish-confirm-view').classList.add('hidden');
+        document.getElementById('publish-success-view').classList.remove('hidden');
+        loadOnlineGames();
+        lucide.createIcons();
+      } catch (e) {
+        console.error(e);
+        errEl.textContent = '保存エラー: ' + (e.message || 'Firestoreルールを確認してください');
         errEl.classList.remove('hidden');
       } finally {
-        btn.disabled = false; btn.classList.remove('opacity-60');
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
       }
     }
 
     function copyPublishedCode() {
-      const code = document.getElementById('published-code-display').textContent;
-      copyTextToClipboard(code, `コード「${code}」をコピーしました！`);
-      document.getElementById('copy-code-label').textContent = '完了!';
+      copyTextToClipboard(lastPublishedCode, `コード ${lastPublishedCode} をコピーしました！`);
+      document.getElementById('copy-code-label').textContent = 'OK!';
     }
 
-    async function launchGameByCode(codeRaw) {
-      const code = String(codeRaw || '').trim().toUpperCase();
-      if (!CODE_REGEX.test(code)) return false;
-      try {
-        if (db) {
-          const snap = await db.collection('games').doc(code).get();
-          if (snap.exists) {
-            openPlayModal({ plays: 0, clears: 0, stars: 0, ...snap.data(), code }, code);
-            return true;
-          }
+    // ---------------------------------------------------------
+    // オンライン一覧読み込み & 検索・整理・未クリアフィルタ
+    // ---------------------------------------------------------
+    async function loadOnlineGames() {
+      const grid = document.getElementById('games-list-grid');
+      grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-sm font-bold">ゲーム一覧を読み込み中...</div>`;
+
+      const collected = [];
+      const seenCodes = new Set();
+
+      if (db) {
+        try {
+          const snap = await db.collection('games').limit(100).get();
+          snap.forEach(doc => {
+            const d = doc.data();
+            const code = d.code || doc.id;
+            if (!seenCodes.has(code)) {
+              seenCodes.add(code);
+              collected.push({ ...d, code });
+            }
+          });
+        } catch (e) {
+          console.warn("Firestore list fetch failed:", e);
         }
-      } catch (e) {}
-      if (BUILTIN_DEMOS[code]) {
-        openPlayModal(BUILTIN_DEMOS[code], code);
-        return true;
       }
-      return false;
+
+      Object.values(BUILTIN_DEMOS).forEach(demo => {
+        if (!seenCodes.has(demo.code)) {
+          collected.push({ ...demo });
+          seenCodes.add(demo.code);
+        }
+      });
+
+      allGamesCache = collected;
+      buildQuickFilterTagsBar();
+      renderFilteredGames();
+      if (!document.getElementById('tab-profile').classList.contains('hidden')) renderMyProfileGames();
+    }
+
+    function extractTags(g) {
+      if (Array.isArray(g.tags) && g.tags.length > 0) return g.tags;
+      if (g.config && Array.isArray(g.config.tags)) return g.config.tags;
+      return [];
+    }
+
+    function getCreatedTimeMs(g) {
+      if (!g.createdAt) return 0;
+      if (typeof g.createdAt.toMillis === 'function') return g.createdAt.toMillis();
+      if (typeof g.createdAt.seconds === 'number') return g.createdAt.seconds * 1000;
+      return 0;
+    }
+
+    function buildQuickFilterTagsBar() {
+      const bar = document.getElementById('filter-tags-bar');
+      const countMap = {};
+      allGamesCache.forEach(g => extractTags(g).forEach(t => { countMap[t] = (countMap[t] || 0) + 1; }));
+      const topTags = Object.entries(countMap).sort((a, b) => b[1] - a[1]).slice(0, 6).map(e => e[0]);
+
+      bar.innerHTML = '';
+      if (topTags.length === 0) return;
+
+      const label = document.createElement('span');
+      label.className = 'text-[10px] font-bold text-slate-500';
+      label.textContent = 'タグ:';
+      bar.appendChild(label);
+
+      topTags.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = selectedFilterTag === tag;
+        btn.className = active
+          ? 'text-[10px] px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold transition'
+          : 'text-[10px] px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold transition';
+        btn.textContent = `#${tag}`;
+        btn.onclick = () => { selectedFilterTag = (selectedFilterTag === tag) ? '' : tag; buildQuickFilterTagsBar(); renderFilteredGames(); };
+        bar.appendChild(btn);
+      });
+    }
+
+    function applyGameFilter() {
+      const input = document.getElementById('keyword-search-input');
+      document.getElementById('clear-keyword-btn').classList.toggle('hidden', !input.value.trim());
+      renderFilteredGames();
+    }
+
+    function clearKeywordSearch() {
+      document.getElementById('keyword-search-input').value = '';
+      document.getElementById('clear-keyword-btn').classList.add('hidden');
+      selectedFilterTag = '';
+      buildQuickFilterTagsBar();
+      renderFilteredGames();
+    }
+
+    function setGameSortMode(mode) {
+      currentSortMode = mode;
+      ['recent', 'popular', 'oldest'].forEach(m => {
+        const btn = document.getElementById(`sort-btn-${m}`);
+        btn.className = (m === mode)
+          ? 'sort-mode-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold transition whitespace-nowrap'
+          : 'sort-mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap';
+      });
+      renderFilteredGames();
+    }
+
+    function toggleStarredOnlyFilter() {
+      if (!currentUser) {
+        showToast('お気に入り絞り込みを使うにはログインしてください', 'info');
+        openAuthModal('login');
+        return;
+      }
+      filterStarredOnly = !filterStarredOnly;
+      const btn = document.getElementById('filter-starred-btn');
+      btn.className = filterStarredOnly
+        ? 'px-2.5 py-1.5 rounded-lg bg-amber-500/25 text-amber-200 border border-amber-500/60 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'
+        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1';
+      renderFilteredGames();
+    }
+
+    function toggleUnclearedFilter() {
+      filterUnclearedOnly = !filterUnclearedOnly;
+      const btn = document.getElementById('filter-uncleared-btn');
+      btn.className = filterUnclearedOnly
+        ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500/25 text-emerald-200 border border-emerald-500/60 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'
+        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1';
+      renderFilteredGames();
+    }
+
+    function renderFilteredGames() {
+      const grid = document.getElementById('games-list-grid');
+      const kw = (document.getElementById('keyword-search-input').value || '').trim().toLowerCase();
+
+      let list = allGamesCache.filter(g => {
+        if (filterStarredOnly && !myStarredCodes.has(g.code)) return false;
+        if (filterUnclearedOnly && myClearedCodes.has(g.code)) return false;
+        if (selectedFilterTag && !extractTags(g).includes(selectedFilterTag)) return false;
+        if (kw) {
+          const hay = [g.title || '', g.creator || '', g.desc || '', g.code || '', ...extractTags(g)].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (currentSortMode === 'popular') {
+          const diff = (Number(b.starsCount) || 0) - (Number(a.starsCount) || 0);
+          if (diff !== 0) return diff;
+          return getCreatedTimeMs(b) - getCreatedTimeMs(a);
+        } else if (currentSortMode === 'oldest') {
+          return getCreatedTimeMs(a) - getCreatedTimeMs(b);
+        }
+        return getCreatedTimeMs(b) - getCreatedTimeMs(a);
+      });
+
+      document.getElementById('games-count-badge').textContent = `${list.length}件`;
+      grid.innerHTML = '';
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl text-center space-y-2">
+          <div class="text-sm font-bold text-slate-300">条件に一致するゲームが見つかりませんでした</div>
+          <button type="button" onclick="clearKeywordSearch(); filterStarredOnly=false; filterUnclearedOnly=false; document.getElementById('filter-starred-btn').className='px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'; document.getElementById('filter-uncleared-btn').className='px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold transition whitespace-nowrap flex items-center gap-1'; renderFilteredGames();" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-indigo-300 border border-slate-700">絞り込みをリセット</button>
+        </div>`;
+        return;
+      }
+
+      list.forEach(g => grid.appendChild(createGameCardElement(g)));
+      lucide.createIcons();
+    }
+
+    function createGameCardElement(g, options = {}) {
+      const card = document.createElement('div');
+      card.className = 'bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-indigo-500/70 transition shadow-lg group';
+
+      const stars = Number(g.starsCount) || 0;
+      const plays = Number(g.playCount) || 0;
+      const clears = Number(g.clearCount) || 0;
+      const clearRateText = plays > 0 ? `${Math.min(100, Math.round((clears / plays) * 100))}%` : '--';
+      const isStarred = myStarredCodes.has(g.code);
+      const isCleared = myClearedCodes.has(g.code);
+      const isOwner = !!(currentUser && g.creatorId && g.creatorId === currentUser.uid);
+      const tags = extractTags(g);
+      const isOfficial = g.isOfficial || g.creator === 'haneigame公式';
+
+      const tagsHtml = tags.length > 0
+        ? `<div class="flex flex-wrap gap-1 pt-0.5">${tags.map(t => `<button type="button" onclick="event.stopPropagation(); selectedFilterTag='${escapeHtml(t).replace(/'/g,"\\'")}'; buildQuickFilterTagsBar(); renderFilteredGames(); switchTab('play');" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-indigo-600/40 text-indigo-300 border border-slate-700/80 transition">#${escapeHtml(t)}</button>`).join('')}</div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="relative aspect-[2/1] bg-slate-950 overflow-hidden cursor-pointer card-play-trigger">
+          <canvas class="thumb-cv w-full h-full block transition duration-300 group-hover:scale-[1.03]" width="288" height="144"></canvas>
+          <div class="absolute top-2 left-2 flex items-center gap-1 flex-wrap max-w-[65%]">
+            ${isOfficial ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 shadow">公式デモ</span>` : ''}
+            ${g.verified && !isOfficial ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600/95 text-white shadow" title="作者クリア確認済">✅ 確認済</span>` : ''}
+            ${isCleared ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-yellow-400 text-slate-950 shadow">👑 クリア済</span>` : ''}
+          </div>
+          <span class="absolute top-2 right-2 text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-950/85 text-amber-300 border border-amber-500/40 tracking-widest">${escapeHtml(g.code)}</span>
+          <button type="button" class="star-btn absolute bottom-2 right-2 px-2 py-1 rounded-full border text-xs font-extrabold flex items-center gap-1 backdrop-blur transition ${isStarred ? 'bg-amber-500/90 border-amber-300 text-slate-950 shadow-lg' : 'bg-slate-950/80 border-slate-700 text-amber-300 hover:bg-slate-900'}" title="スターをつける">
+            <i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'fill-slate-950' : ''}"></i>
+            <span>${stars}</span>
+          </button>
+        </div>
+
+        <div class="p-3.5 flex-1 flex flex-col gap-2">
+          <div class="flex-1 space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-extrabold text-white text-sm sm:text-base line-clamp-1">${escapeHtml(g.title || '無題のゲーム')}</h4>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" class="creator-link text-[11px] text-slate-400 hover:text-indigo-300 truncate text-left underline decoration-slate-700 underline-offset-2">作成者: ${escapeHtml(g.creator || '名無しのクリエイター')}</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="share-btn inline-flex items-center gap-1 text-[10px] font-bold text-indigo-300 hover:text-white bg-slate-800/80 hover:bg-indigo-600/40 px-2 py-0.5 rounded-md border border-slate-700 transition" title="直リンクURLをコピー">
+                  <i data-lucide="share-2" class="w-3 h-3"></i>
+                  <span>共有</span>
+                </button>
+                <button type="button" class="saltter-btn inline-flex items-center gap-1 text-[10px] font-bold text-sky-300 hover:text-white bg-sky-500/15 hover:bg-sky-500/40 px-2 py-0.5 rounded-md border border-sky-500/40 transition" title="Saltterでこのコースを共有">
+                  <i data-lucide="send" class="w-3 h-3"></i>
+                  <span>Saltter</span>
+                </button>
+              </div>
+            </div>
+            ${plays > 0 ? `<div class="text-[10px] font-bold text-slate-500">▶ ${plays}回プレイ ・ クリア率 ${clearRateText}</div>` : ''}
+            <p class="text-xs text-slate-300 line-clamp-2 pt-0.5">${escapeHtml(g.desc || '')}</p>
+            ${tagsHtml}
+          </div>
+
+          <div class="pt-2 flex items-center gap-2">
+            <button type="button" class="play-btn flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+              <span>あそぶ</span>
+            </button>
+            ${options.showEditButton ? `<button type="button" class="edit-btn px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1 transition" title="コースを上書き編集">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>編集</span>
+            </button>` : ''}
+            <button type="button" class="dl-btn px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 transition" title="単体HTMLをダウンロード">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `;
+
+      GameRenderer.renderThumbnail(card.querySelector('.thumb-cv'), g.map, g.config?.theme || 'dayout', g.config?.costume || 'runner');
+      card.querySelector('.card-play-trigger').onclick = () => openPlayModal(g, g.code, false);
+      card.querySelector('.play-btn').onclick = () => openPlayModal(g, g.code, false);
+      card.querySelector('.star-btn').onclick = (e) => toggleStar(g.code, e);
+      card.querySelector('.share-btn').onclick = (e) => { e.stopPropagation(); copyGameShareUrl(g.code); };
+      card.querySelector('.saltter-btn').onclick = (e) => { e.stopPropagation(); shareCourseToSaltter(g, isOwner ? 'owner' : 'course'); };
+      card.querySelector('.creator-link').onclick = (e) => { e.stopPropagation(); closeCreatorModal(); openCreatorProfileModal(g.creatorId || '', g.creator || '名無しのクリエイター'); };
+      card.querySelector('.dl-btn').onclick = (e) => { e.stopPropagation(); exportStandaloneHtml(g); };
+      if (options.showEditButton) {
+        card.querySelector('.edit-btn').onclick = (e) => { e.stopPropagation(); editMyGame(g.code); };
+      }
+      return card;
     }
 
     async function searchByCode(e) {
       e.preventDefault();
       const input = document.getElementById('code-search-input');
+      const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      await loadAndPlayByCode(code);
+    }
+
+    async function loadAndPlayByCode(code) {
       const msg = document.getElementById('code-search-msg');
-      const code = input.value.trim().toUpperCase();
-      input.value = code;
-      if (!CODE_REGEX.test(code)) { msg.textContent = '6桁の半角英数字コードを入力してください（例: 555555）'; return; }
-      msg.textContent = '読み込み中...';
-      msg.className = 'text-xs min-h-[16px] text-indigo-300 font-bold';
-      const found = await launchGameByCode(code);
-      if (found) msg.textContent = '';
-      else { msg.textContent = `コード「${code}」のゲームは見つかりませんでした。`; msg.className = 'text-xs min-h-[16px] text-rose-400 font-bold'; }
-    }
-
-    // ---------------------------------------------------------
-    // 一覧読み込み・自動サムネカード描画・絞り込み
-    // ---------------------------------------------------------
-    async function loadOnlineGames() {
-      const itemsMap = new Map();
-      Object.values(BUILTIN_DEMOS).forEach(demo => itemsMap.set(demo.code, { ...demo }));
-      if (db) {
-        try {
-          const snap = await db.collection('games').limit(150).get();
-          snap.forEach(doc => itemsMap.set(doc.id, { stars: 0, plays: 0, clears: 0, verified: false, ...doc.data(), code: doc.id }));
-        } catch (err) {
-          console.warn('一覧取得エラー:', err);
-        }
-      }
-      cachedGamesList = Array.from(itemsMap.values());
-      if (currentUser) await syncMyStarredGames();
-      renderFilterTagBar();
-      applyGameFilter();
-    }
-
-    function renderFilterTagBar() {
-      const bar = document.getElementById('filter-tags-bar');
-      if (!bar) return;
-      const counts = new Map();
-      cachedGamesList.forEach(g => extractTags(g).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
-      const topTags = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
-      bar.innerHTML = '';
-      if (topTags.length === 0) return;
-      const lbl = document.createElement('span'); lbl.className = 'text-[10px] font-bold text-slate-400'; lbl.textContent = 'タグ:';
-      bar.appendChild(lbl);
-      topTags.forEach(tag => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 hover:bg-indigo-600/40 text-indigo-300 border border-slate-700 transition';
-        btn.textContent = `#${tag}`;
-        btn.onclick = () => searchByTag(tag);
-        bar.appendChild(btn);
-      });
-    }
-
-    function searchByTag(tag) { document.getElementById('keyword-search-input').value = tag; applyGameFilter(); }
-
-    function clearKeywordSearch() {
-      document.getElementById('keyword-search-input').value = '';
-      filterStarredOnly = false;
-      filterUnclearedOnly = false;
-      updateSortAndFilterButtons();
-      applyGameFilter();
-    }
-
-    function applyGameFilter() {
-      const input = document.getElementById('keyword-search-input');
-      const clearBtn = document.getElementById('clear-keyword-btn');
-      const rawQuery = input ? input.value : '';
-      if (clearBtn) clearBtn.classList.toggle('hidden', !rawQuery.trim());
-
-      const terms = normalizeSearchText(rawQuery).split(/[\s　]+/).map(t => t.replace(/^#/, '')).filter(Boolean);
-      let filtered = cachedGamesList.filter(g => {
-        if (filterStarredOnly && !myStarredCodes.has(g.code)) return false;
-        if (filterUnclearedOnly && myClearedCodes.has(g.code)) return false;
-        if (terms.length === 0) return true;
-        const haystack = normalizeSearchText([g.title || '', g.creator || '', g.desc || '', g.code || '', ...extractTags(g)].join(' '));
-        return terms.every(term => haystack.includes(term));
-      });
-
-      filtered = [...filtered].sort((a, b) => {
-        const starsA = Number(a.stars) || 0, starsB = Number(b.stars) || 0;
-        const timeA = getTimestampMillis(a.createdAt), timeB = getTimestampMillis(b.createdAt);
-        if (currentSortMode === 'popular') return (starsB - starsA) || (timeB - timeA);
-        if (currentSortMode === 'oldest') return (timeA - timeB) || (starsB - starsA);
-        return (timeB - timeA) || (starsB - starsA);
-      });
-      renderGamesList(filtered);
-    }
-
-    function createGameCardElement(g, options = {}) {
-      const cfg = g.config || {};
-      const tags = extractTags(g);
-      const starCount = Number(g.stars) || 0;
-      const isStarred = myStarredCodes.has(g.code);
-      const isCleared = myClearedCodes.has(g.code);
-
-      const card = document.createElement('div');
-      card.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/60 rounded-2xl overflow-hidden flex flex-col justify-between transition shadow-lg';
-
-      const tagsHtml = tags.length > 0
-        ? `<div class="flex flex-wrap gap-1">${tags.map(t => `<button type="button" class="card-tag-btn text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>`
-        : '';
-
-      const editBtnHtml = options.showEditButton
-        ? `<button type="button" class="edit-card-btn px-2.5 py-2 rounded-xl bg-amber-600/80 hover:bg-amber-500 text-white font-bold text-xs whitespace-nowrap transition" title="同じコードのまま上書き編集">編集</button>` : '';
-      const deleteBtnHtml = options.showDeleteButton
-        ? `<button type="button" class="delete-card-btn px-2.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-800 text-rose-300 hover:text-white font-bold text-xs border border-rose-800/60 whitespace-nowrap transition" title="削除">削除</button>` : '';
-
-      card.innerHTML = `
-        <div>
-          <!-- 自動生成ミニマップサムネイル -->
-          <div class="relative w-full aspect-[2/1] bg-slate-950 border-b border-slate-800 cursor-pointer thumb-play-trigger">
-            <canvas class="game-thumb-canvas w-full h-full block" width="240" height="120"></canvas>
-            <div class="absolute top-2 left-2 flex items-center gap-1 flex-wrap">
-              ${isCleared ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 shadow">👑 クリア済</span>` : ''}
-              ${g.verified ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-950/85 text-emerald-300 border border-emerald-500/50 backdrop-blur-xs">✅ 確認済</span>` : ''}
-            </div>
-            <div class="absolute top-2 right-2">
-              <span class="text-[10px] font-black tracking-widest px-2 py-0.5 rounded-md bg-slate-950/85 text-amber-300 border border-amber-500/40 backdrop-blur-xs">${escapeHtml(g.code)}</span>
-            </div>
-            <div class="absolute bottom-1.5 right-2">
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-200 backdrop-blur-xs">${escapeHtml(formatClearRateText(g))}</span>
-            </div>
-          </div>
-
-          <div class="p-3.5 space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <h4 class="font-extrabold text-white text-sm sm:text-base line-clamp-1">${escapeHtml(g.title)}</h4>
-              <button type="button" class="star-btn-${escapeHtml(g.code)} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold border shrink-0 transition ${
-                isStarred ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-slate-800/90 hover:bg-slate-700 text-slate-300 border-slate-700'
-              }" title="星をつける">
-                <i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'fill-amber-400 text-amber-400' : ''}"></i>
-                <span class="star-count-num">${starCount}</span>
-              </button>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <button type="button" class="creator-link-btn inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-indigo-300 truncate transition">
-                <i data-lucide="user" class="w-3 h-3 shrink-0"></i>
-                <span class="underline decoration-slate-700 underline-offset-2 truncate">${escapeHtml(g.creator || '匿名')}</span>
-              </button>
-              <button type="button" class="share-card-btn text-[10px] font-bold text-slate-400 hover:text-indigo-300 flex items-center gap-1 shrink-0 transition" title="URLをコピー">
-                <i data-lucide="share-2" class="w-3 h-3"></i><span>共有</span>
-              </button>
-            </div>
-            <p class="text-[11px] text-slate-300 line-clamp-2 min-h-[30px]">${escapeHtml(g.desc || '説明なし')}</p>
-            ${tagsHtml}
-          </div>
-        </div>
-
-        <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-800/80 flex gap-1.5">
-          <button class="play-card-btn flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition whitespace-nowrap">▶ あそぶ</button>
-          <button class="remix-card-btn px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 whitespace-nowrap transition" title="改造コピーとして読み込む">改造</button>
-          ${editBtnHtml}
-          ${deleteBtnHtml}
-        </div>
-      `;
-
-      // サムネイル描画
-      GameRenderer.renderThumbnail(card.querySelector('.game-thumb-canvas'), g.map, cfg.theme || 'dayout', cfg.costume || 'runner');
-
-      const playAction = () => { if (options.onAfterPlay) options.onAfterPlay(); openPlayModal(g, g.code); };
-      card.querySelector('.thumb-play-trigger').onclick = playAction;
-      card.querySelector('.play-card-btn').onclick = playAction;
-      card.querySelector(`.star-btn-${g.code}`).onclick = (e) => { e.stopPropagation(); toggleGameStar(g.code); };
-      card.querySelector('.share-card-btn').onclick = (e) => { e.stopPropagation(); shareGameUrl(g.code, g.title); };
-      card.querySelector('.creator-link-btn').onclick = (e) => { e.stopPropagation(); openCreatorProfileModal(g.creatorId || null, g.creator || '匿名'); };
-      card.querySelectorAll('.card-tag-btn').forEach(btn => {
-        btn.onclick = () => { if (options.onAfterRemix) options.onAfterRemix(); switchTab('play'); searchByTag(btn.dataset.tag); };
-      });
-      card.querySelector('.remix-card-btn').onclick = () => { if (options.onAfterRemix) options.onAfterRemix(); loadGameIntoEditor(g, { editMode: false }); };
-      if (options.showEditButton) card.querySelector('.edit-card-btn').onclick = () => loadGameIntoEditor(g, { editMode: true });
-      if (options.showDeleteButton) card.querySelector('.delete-card-btn').onclick = () => deleteMyGame(g.code, g.title);
-
-      return card;
-    }
-
-    function renderGamesList(games) {
-      const grid = document.getElementById('games-list-grid');
-      document.getElementById('games-count-badge').textContent = `${games.length}件`;
-      grid.innerHTML = '';
-      if (games.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-slate-900/70 border border-slate-800 rounded-2xl p-8 text-center space-y-2"><p class="text-sm font-bold text-slate-300">条件に一致するゲームが見つかりませんでした。</p><button type="button" onclick="clearKeywordSearch()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-indigo-300 border border-slate-700">リセット</button></div>`;
+      msg.textContent = '';
+      if (code.length !== 6) {
+        msg.textContent = '6桁の英数字コードを入力してください。';
         return;
       }
-      games.forEach(g => grid.appendChild(createGameCardElement(g)));
-      lucide.createIcons();
+
+      if (db) {
+        try {
+          const snap = await db.collection('games').doc(code).get();
+          if (snap.exists) {
+            const d = snap.data();
+            openPlayModal({ ...d, code }, code, false);
+            return;
+          }
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+
+      if (BUILTIN_DEMOS[code]) {
+        openPlayModal(BUILTIN_DEMOS[code], code, false);
+        return;
+      }
+      msg.textContent = `コード「${code}」のゲームは見つかりませんでした。`;
     }
 
     // ---------------------------------------------------------
-    // 単体HTMLダウンロード（v0.4.0 新ギミック完全内蔵）
+    // 単体HTMLダウンロード（v0.4.0 コアエンジン内包）
     // ---------------------------------------------------------
     function downloadStandaloneCurrent() {
       const data = getCurrentEditorGameData();
-      if (isForbiddenCreatorName(data.creator)) { showToast('作成者名に「公式」を含む名前は使用できません', 'error'); return; }
-      if (!data.title) data.title = 'haneigame';
+      data.title = data.title || 'haneigame_stage';
       exportStandaloneHtml(data);
     }
 
-    function downloadStandalonePlaying() { if (activeGameSourceData) exportStandaloneHtml(activeGameSourceData); }
+    function downloadStandalonePlaying() {
+      if (activeGameSourceData) exportStandaloneHtml(activeGameSourceData);
+    }
 
     function exportStandaloneHtml(gameData) {
-      const coreCode = document.getElementById('haneigame-core-engine').textContent;
+      const coreScript = document.getElementById('haneigame-core-engine').textContent;
       const safeJson = JSON.stringify(gameData).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
-      const safeTitle = escapeHtml(gameData.title || 'haneigame');
+      const safeTitle = escapeHtml(gameData.title || 'haneigame Stage');
+      const safeCreator = escapeHtml(gameData.creator || 'Creator');
+      const fileSlug = (gameData.title || 'haneigame_stage').replace(/[\\/:*?"<>|]/g, '_').slice(0, 32);
 
       const htmlContent = `<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${safeTitle} - haneigame v0.4.0 オフライン版</title>
-  <style>
-    * { box-sizing: border-box; user-select: none; }
-    body { margin: 0; min-height: 100vh; background: #020617; color: #f8fafc; font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
-    .wrap { width: 100%; max-width: 960px; background: #0f172a; border: 1px solid #334155; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: #1e293b; border-bottom: 1px solid #334155; }
-    .title { font-size: 16px; font-weight: 800; }
-    .creator { font-size: 11px; color: #94a3b8; }
-    .hud { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 16px; background: #020617; font-size: 14px; font-weight: 700; gap: 12px; }
-    .stage { position: relative; width: 100%; aspect-ratio: 2/1; background: #000; }
-    canvas { width: 100%; height: 100%; display: block; }
-    .overlay { position: absolute; inset: 0; background: rgba(2,6,23,0.78); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
-    .hidden { display: none !important; }
-    .btn { background: #4f46e5; color: #fff; border: none; padding: 8px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13px; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: #1e293b; border-top: 1px solid #334155; font-size: 12px; color: #cbd5e1; }
-    .pad { display: flex; gap: 6px; }
-    .pad button { background: #334155; color: #fff; border: 1px solid #475569; border-radius: 8px; padding: 8px 12px; font-weight: 800; cursor: pointer; touch-action: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${safeTitle} - haneigame</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Hiragino Kaku Gothic ProN','Meiryo',sans-serif;background:#0f172a;color:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+  .shell{width:100%;max-width:980px;background:#1e293b;border:1px solid #334155;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .top{padding:10px 16px;background:#0f172a;border-bottom:1px solid #334155;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  .title{font-size:18px;font-weight:800}.sub{font-size:11px;color:#94a3b8}
+  .vol{display:flex;align-items:center;gap:6px;background:#1e293b;padding:5px 10px;border-radius:10px;border:1px solid #334155}
+  .vol button{background:none;border:none;color:#f8fafc;cursor:pointer;font-size:14px}
+  .hud{padding:6px 16px;background:#020617;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;font-weight:700}
+  .stats{display:flex;gap:16px;align-items:center}
+  .hp{color:#f43f5e}.lv{color:#fbbf24}.coin{color:#fde047}
+  .sw{font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(244,63,94,.2);color:#fda4af;border:1px solid rgba(244,63,94,.4)}
+  .wrap{position:relative;width:100%;aspect-ratio:2/1;background:#000}
+  canvas{width:100%;height:100%;display:block}
+  .ov{position:absolute;inset:0;background:rgba(2,6,23,.78);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px}
+  .ov.show{display:flex}.ov h2{font-size:40px;font-weight:900;margin-bottom:8px}.ov p{font-size:14px;color:#e2e8f0;margin-bottom:18px}
+  .btn{background:#4f46e5;color:#fff;border:none;padding:10px 22px;border-radius:12px;font-weight:800;cursor:pointer}
+  .btn:hover{background:#6366f1}
+  .bot{padding:10px 16px;background:#0f172a;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#94a3b8}
+  .pad{display:flex;gap:8px}.pad button{min-width:48px;height:42px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:700;cursor:pointer;touch-action:none}
+  .pad .atk{background:#881337;border-color:#be123c}.pad .jmp{background:#047857;border-color:#10b981;padding:0 16px}
+</style>
 </head>
 <body>
+<div class="shell">
+  <div class="top">
+    <div><div class="title">${safeTitle}</div><div class="sub">作成者: ${safeCreator} | Powered by haneigame v0.4.1</div></div>
+    <div class="vol"><button id="mBtn">🔊</button><input id="vSld" type="range" min="0" max="100" value="60"><span id="vTxt" style="font-size:11px;min-width:30px;text-align:right">60%</span></div>
+  </div>
+  <div class="hud">
+    <div class="stats">
+      <span>HP: <b class="hp" id="hp">♥♥♥</b></span>
+      <span>SCORE: <b id="sc">0</b></span>
+      <span>LV: <b class="lv" id="lv">1</b></span>
+      <span>COIN: <b class="coin" id="cn">0</b></span>
+      <span class="sw" id="sw">SW: ON</span>
+    </div>
+    <button class="btn" style="padding:4px 12px;font-size:12px" id="rBtn">リスタート (R)</button>
+  </div>
   <div class="wrap">
-    <div class="topbar">
-      <div><div class="title" id="g-title"></div><div class="creator" id="g-creator"></div></div>
-      <div><button class="btn" onclick="restart()">↻ リスタート (R)</button></div>
-    </div>
-    <div class="hud">
-      <div>HP: <span id="hud-hp" style="color:#f43f5e;">♥♥♥</span> &nbsp; SCORE: <span id="hud-score">0</span> &nbsp; LV: <span id="hud-level" style="color:#fbbf24;">1</span> &nbsp; COIN: <span id="hud-coins" style="color:#fde047;">0</span> &nbsp; <span id="hud-sw" style="color:#fb7185;">SW: ON</span></div>
-    </div>
-    <div class="stage">
-      <canvas id="canvas" width="960" height="480"></canvas>
-      <div id="overlay" class="overlay hidden"><h2 id="ov-title" style="font-size:36px;margin:0 0 8px;">CLEAR!</h2><p id="ov-sub" style="margin:0 0 18px;"></p><button class="btn" onclick="restart()">もう一度あそぶ</button></div>
-    </div>
-    <div class="controls">
-      <div>操作: 移動[←→/A,D] ・ ジャンプ[↑/W/Space] ・ 攻撃[S:左/F:右]</div>
-      <div class="pad">
-        <button onpointerdown="vk('left',true)" onpointerup="vk('left',false)" onpointerleave="vk('left',false)">◀</button>
-        <button onpointerdown="vk('right',true)" onpointerup="vk('right',false)" onpointerleave="vk('right',false)">▶</button>
-        <button onpointerdown="vk('attackLeft',true)" onpointerup="vk('attackLeft',false)" onpointerleave="vk('attackLeft',false)">S ⚔</button>
-        <button onpointerdown="vk('attackRight',true)" onpointerup="vk('attackRight',false)" onpointerleave="vk('attackRight',false)">F ⚔</button>
-        <button style="background:#047857;" onpointerdown="vk('jump',true)" onpointerup="vk('jump',false)" onpointerleave="vk('jump',false)">JUMP ▲</button>
-      </div>
+    <canvas id="cv" width="960" height="480"></canvas>
+    <div class="ov" id="ov"><h2 id="ot">CLEAR!</h2><p id="os"></p><button class="btn" id="reBtn">もう一度あそぶ</button></div>
+  </div>
+  <div class="bot">
+    <div>移動[←→/A,D] ジャンプ[↑/W/Space] 左攻撃[S] 右攻撃[F]</div>
+    <div class="pad">
+      <button data-k="left">◀</button><button data-k="right">▶</button>
+      <button class="atk" data-k="attackLeft">◀S</button><button class="atk" data-k="attackRight">F▶</button>
+      <button class="jmp" data-k="jump">JUMP</button>
     </div>
   </div>
-  <script>
-    const EMBEDDED_GAME_DATA = ${safeJson};
-    ${coreCode}
-    document.getElementById('g-title').textContent = EMBEDDED_GAME_DATA.title || 'haneigame';
-    document.getElementById('g-creator').textContent = '職人: ' + (EMBEDDED_GAME_DATA.creator || '匿名') + ' (haneigame v0.4.0)';
-    const game = new GameInstance(document.getElementById('canvas'), EMBEDDED_GAME_DATA, {
-      onHudUpdate(h) {
-        document.getElementById('hud-hp').textContent = '♥'.repeat(h.hp) + '♡'.repeat(Math.max(0, h.maxHp - h.hp));
-        document.getElementById('hud-score').textContent = h.score;
-        document.getElementById('hud-level').textContent = h.level;
-        document.getElementById('hud-coins').textContent = h.coins;
-        const sw = document.getElementById('hud-sw');
-        sw.textContent = h.switchState ? 'SW: ON' : 'SW: OFF';
-        sw.style.color = h.switchState ? '#fb7185' : '#38bdf8';
-      },
-      onStateChange(st, inst) {
-        const ov = document.getElementById('overlay');
-        if (st === 'clear') { document.getElementById('ov-title').textContent = 'STAGE CLEAR!'; document.getElementById('ov-sub').textContent = 'SCORE: ' + inst.score; ov.classList.remove('hidden'); }
-        else if (st === 'gameover') { document.getElementById('ov-title').textContent = 'GAME OVER'; document.getElementById('ov-sub').textContent = 'SCORE: ' + inst.score; ov.classList.remove('hidden'); }
-        else ov.classList.add('hidden');
-      }
-    });
-    function restart() { document.getElementById('overlay').classList.add('hidden'); game.reset(); soundEngine.startBgm((EMBEDDED_GAME_DATA.config && EMBEDDED_GAME_DATA.config.bgm) || 'adventure'); }
-    function vk(k, d) { game.keys[k] = d; }
-    window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase();
-      if (['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k)) e.preventDefault();
-      if (k === 'arrowleft' || k === 'a') game.keys.left = true;
-      if (k === 'arrowright' || k === 'd') game.keys.right = true;
-      if (k === 'arrowup' || k === 'w' || k === ' ') game.keys.jump = true;
-      if (k === 's') game.keys.attackLeft = true;
-      if (k === 'f') game.keys.attackRight = true;
-      if (k === 'r') restart();
-    });
-    window.addEventListener('keyup', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') game.keys.left = false;
-      if (k === 'arrowright' || k === 'd') game.keys.right = false;
-      if (k === 'arrowup' || k === 'w' || k === ' ') game.keys.jump = false;
-      if (k === 's') game.keys.attackLeft = false;
-      if (k === 'f') game.keys.attackRight = false;
-    });
-    game.start();
-  <\/script>
+</div>
+<script>
+${coreScript}
+const EMBEDDED_GAME_DATA = ${safeJson};
+const game = new GameInstance(document.getElementById('cv'), EMBEDDED_GAME_DATA, {
+  onHudUpdate: ({hp,maxHp,score,level,coins,switchState}) => {
+    document.getElementById('hp').textContent = '♥'.repeat(hp) + '♡'.repeat(Math.max(0,maxHp-hp));
+    document.getElementById('sc').textContent = score;
+    document.getElementById('lv').textContent = level;
+    document.getElementById('cn').textContent = coins;
+    const sw = document.getElementById('sw');
+    sw.textContent = switchState ? 'SW: ON' : 'SW: OFF';
+    sw.style.background = switchState ? 'rgba(244,63,94,.2)' : 'rgba(14,165,233,.2)';
+    sw.style.color = switchState ? '#fda4af' : '#7dd3fc';
+    sw.style.borderColor = switchState ? 'rgba(244,63,94,.4)' : 'rgba(14,165,233,.4)';
+  },
+  onStateChange: (status, inst) => {
+    const ov = document.getElementById('ov');
+    if (status === 'clear') {
+      ov.classList.add('show');
+      document.getElementById('ot').textContent = 'STAGE CLEAR!';
+      document.getElementById('ot').style.color = '#34d399';
+      document.getElementById('os').textContent = 'スコア: ' + inst.score + ' / コイン: ' + inst.coins + ' / LV: ' + inst.level;
+    } else if (status === 'gameover') {
+      ov.classList.add('show');
+      document.getElementById('ot').textContent = 'GAME OVER';
+      document.getElementById('ot').style.color = '#f43f5e';
+      document.getElementById('os').textContent = 'スコア: ' + inst.score;
+    } else ov.classList.remove('show');
+  }
+});
+game.start();
+function restart(){ document.getElementById('ov').classList.remove('show'); game.reset(); soundEngine.startBgm((EMBEDDED_GAME_DATA.config && EMBEDDED_GAME_DATA.config.bgm) || 'adventure'); }
+document.getElementById('rBtn').onclick = restart;
+document.getElementById('reBtn').onclick = restart;
+const vSld = document.getElementById('vSld'), mBtn = document.getElementById('mBtn'), vTxt = document.getElementById('vTxt');
+function syncV(){ const v = parseInt(vSld.value,10)||0; soundEngine.setVolume(v/100); mBtn.textContent = (soundEngine.muted||v===0)?'🔇':'🔊'; vTxt.textContent = soundEngine.muted?'0%':(v+'%'); }
+vSld.oninput = () => { if(soundEngine.muted) soundEngine.setMuted(false); syncV(); };
+mBtn.onclick = () => { soundEngine.setMuted(!soundEngine.muted); syncV(); };
+document.querySelectorAll('.pad button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); game.keys[k] = true; });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => game.keys[k] = false));
+});
+const mapK = e => { const k=e.key.toLowerCase(); if(k==='arrowleft'||k==='a')return'left'; if(k==='arrowright'||k==='d')return'right'; if(k==='arrowup'||k==='w'||e.code==='Space')return'jump'; if(k==='s')return'attackLeft'; if(k==='f')return'attackRight'; return null; };
+window.addEventListener('keydown', e => { if(e.key.toLowerCase()==='r'){restart();return;} const m=mapK(e); if(m){e.preventDefault(); game.keys[m]=true;} });
+window.addEventListener('keyup', e => { const m=mapK(e); if(m) game.keys[m]=false; });
+<\/script>
 </body>
 </html>`;
 
@@ -5090,46 +5426,17 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${(gameData.title || 'haneigame').replace(/[\\/:*?"<>|]/g, '_')}_v040.html`;
+      a.download = `${fileSlug}.html`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      showToast(`${fileSlug}.html を保存しました`, 'success');
     }
 
-    // ---------------------------------------------------------
-    // 起動処理（URL直リンク ?code=XXXXXX 自動オープン対応）
-    // ---------------------------------------------------------
-    window.addEventListener('DOMContentLoaded', async () => {
-      lucide.createIcons();
-      loadLocalClearedCodes();
-      initPalette();
-      renderEditorTags();
-      initEditorCanvasEvents();
-      updateEditorVerifyBadge();
-      updateUndoRedoButtons();
-      startEditorAnimation();
-      initAuthObserver();
-      checkAutosaveOnBoot();
-
-      const savedPadSize = localStorage.getItem(KEY_PAD_SIZE) || 'md';
-      setPadSize(savedPadSize);
-
-      await loadOnlineGames();
-
-      // URLパラメータ ?code=XXXXXX があれば該当ゲームを自動起動
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const targetCode = params.get('code');
-        if (targetCode && CODE_REGEX.test(targetCode.toUpperCase())) {
-          switchTab('play');
-          const found = await launchGameByCode(targetCode);
-          if (!found) {
-            showToast(`コード「${targetCode.toUpperCase()}」が見つかりませんでした`, 'error');
-          }
-        }
-      } catch (e) {}
-    });
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
   </script>
 </body>
 </html>
